@@ -1,8 +1,9 @@
-const CACHE = 'aura-v1';
+const CACHE = 'aura-v2';
 const SHELL = [
   './',
   './index.html',
   './stats.html',
+  './i18n.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
