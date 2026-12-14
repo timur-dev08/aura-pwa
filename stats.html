@@ -110,8 +110,16 @@
   </div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 (function () {
+  let uiLang = 'ru';
+  try{ uiLang = localStorage.getItem('auraLang') || ''; }catch(e){}
+  if(uiLang !== 'en' && uiLang !== 'ru'){
+    uiLang = /^en/i.test(navigator.language || '') ? 'en' : 'ru';
+  }
+  if(window.AuraI18n) AuraI18n.setLanguage(uiLang);
+
   const COLORS = { good: '#4cd964', mid: '#ffd60a', low: '#ff9f0a', bad: '#ff453a' };
 
   function scoreColor(v) {
@@ -139,7 +147,7 @@
 
   function shortDate(iso) {
     const d = new Date(iso + 'T12:00:00');
-    return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    return d.toLocaleDateString(uiLang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short' });
   }
 
   const data = loadStats();
