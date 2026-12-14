@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Aura">
 <script>try{var _t=localStorage.getItem('auraTheme');if(_t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+<script>try{var _l=localStorage.getItem('auraLang');if(_l==='en')document.documentElement.lang='en';}catch(e){}</script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { height:100%; width:100%; overflow:hidden; overscroll-behavior:none; background:#0b1020; }
@@ -818,9 +819,18 @@
     </div>
   </div>
 
+  <div class="set-card">
+    <div class="ct">Язык</div>
+    <div class="seg" id="langSeg">
+      <button class="seg-btn" data-lang="ru" type="button">Русский</button>
+      <button class="seg-btn" data-lang="en" type="button">English</button>
+    </div>
+  </div>
+
   <div class="set-note">AURA · атмосфера вокруг и внутри тебя</div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
 // ================= ДАННЫЕ ПОГОДЫ =================
 const WMO={0:'Ясно',1:'Преимущественно ясно',2:'Переменная облачность',3:'Пасмурно',
@@ -919,6 +929,32 @@ function persist(){
 function sget(k,def){ return (store&&k in store)?store[k]:def; }
 function sset(k,v){ store[k]=v; persist(); }
 
+// ================= ЯЗЫК =================
+let lang = 'ru';
+
+function uiLocale(){
+  return lang === 'en' ? 'en-GB' : 'ru-RU';
+}
+
+function applyLang(next, persistLang){
+  lang = next === 'en' ? 'en' : 'ru';
+  if(window.AuraI18n) AuraI18n.setLanguage(lang);
+  document.documentElement.lang = lang;
+  if(persistLang){
+    sset('lang', lang);
+    try{ localStorage.setItem('auraLang', lang); }catch(e){}
+  }
+  const seg = $('langSeg');
+  if(seg) seg.querySelectorAll('.seg-btn').forEach(b=>{
+    b.classList.toggle('on', b.dataset.lang === lang);
+  });
+  updateGreet();
+  renderChips();
+  if($('obChips')) renderObChips();
+  renderCircleList(lastCircleItems);
+  if(lastPayload) render(lastPayload.loc, lastPayload.d, true);
+}
+
 // ================= ПРОФИЛИ =================
 const PROFILES=[
   {id:'meteo', label:'💗 Метеочувствительный'},
@@ -1010,6 +1046,9 @@ function initSettings(){
   document.querySelectorAll('#themeSeg .seg-btn').forEach(b=>{
     b.onclick=()=>applyTheme(b.dataset.theme,true);
   });
+  document.querySelectorAll('#langSeg .seg-btn').forEach(b=>{
+    b.onclick=()=>applyLang(b.dataset.lang,true);
+  });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && $('settings').classList.contains('open')) closeSettings();
   });
@@ -1055,6 +1094,7 @@ function initOnboard(){
 
 // ================= КРУГ ЗАБОТЫ =================
 let circle=[];
+let lastCircleItems=null;
 function saveCircle(){ sset('circle',circle); }
 
 function personNote(o,sc){
@@ -1066,6 +1106,7 @@ function personNote(o,sc){
 }
 
 function renderCircleList(items){
+  lastCircleItems = items || null;
   const list=$('circleList');
   if(!circle.length){
     list.innerHTML='<div class="pempty">Добавь родителей, детей, друзей — AURA будет следить за их погодой и подскажет, когда стоит позвонить ☎️</div>';
@@ -1583,8 +1624,8 @@ function render(loc,d,silent){
   const nm=getUserName();
   $('greet').textContent=greetOf()+(nm?', '+nm:'')+' 👋';
   $('city').textContent=loc.city;
-  $('meta').textContent=now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})
-    +' · '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  $('meta').textContent=now.toLocaleDateString(uiLocale(),{day:'numeric',month:'long'})
+    +' · '+now.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'});
   countUp($('temp'),temp,'°');
   $('cond').textContent=WMO[code]||'—';
   $('sub').textContent='Ощущается как '+feels+'°  ·  Ветер '+wind+' км/ч';
@@ -1633,7 +1674,7 @@ function render(loc,d,silent){
       const y=34-(Math.round(h.temperature_2m[i])-tmin)/(tmax-tmin)*24;
       curvePts.push([i-idx,y]);
       if(p>maxP){maxP=p;
-        maxT=dt.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}
+        maxT=dt.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'});}
       if(i<idx+6&&p>maxP6)maxP6=p;
       if(i<idx+12&&p>maxP12)maxP12=p;
       barsHTML+='<div class="bar" style="height:'+Math.max(6,p)
@@ -1659,8 +1700,8 @@ function render(loc,d,silent){
   const dd=d.daily;
   if(dd&&dd.sunrise && dd.sunrise[0]){
     const sr=new Date(dd.sunrise[0]), ss=new Date(dd.sunset[0]);
-    $('sunrise').textContent=sr.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-    $('sunset').textContent=ss.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    $('sunrise').textContent=sr.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'});
+    $('sunset').textContent=ss.toLocaleTimeString(uiLocale(),{hour:'2-digit',minute:'2-digit'});
     const dl=ss-sr;
     $('daylen').textContent='Световой день '
       +Math.floor(dl/3600000)+' ч '
@@ -1680,7 +1721,7 @@ function render(loc,d,silent){
     for(let i=0;i<Math.min(7,wk.time.length);i++){
       const dt=new Date(wk.time[i]+'T12:00:00');
       const isToday=dt.toDateString()===nowD.toDateString();
-      let label=isToday?'Сегодня':dt.toLocaleDateString('ru-RU',{weekday:'short'});
+      let label=isToday?'Сегодня':dt.toLocaleDateString(uiLocale(),{weekday:'short'});
       label=label.charAt(0).toUpperCase()+label.slice(1);
       const mx=Math.round(wk.temperature_2m_max[i]);
       const mn=Math.round(wk.temperature_2m_min[i]);
@@ -2026,7 +2067,7 @@ async function find(){
 
   try {
     const url = 'https://geocoding-api.open-meteo.com/v1/search?name='
-      + encodeURIComponent(name) + '&count=1&language=ru&format=json';
+      + encodeURIComponent(name) + '&count=1&language=' + (lang === 'en' ? 'en' : 'ru') + '&format=json';
     const d = await fetchJSON(url, 8000);
     const g = d && d.results && d.results[0];
 
@@ -2068,7 +2109,7 @@ $('cAdd').onclick = async () => {
   $('cErr').textContent = 'Ищу город…';
   try {
     const url = 'https://geocoding-api.open-meteo.com/v1/search?name='
-      + encodeURIComponent(city) + '&count=1&language=ru&format=json';
+      + encodeURIComponent(city) + '&count=1&language=' + (lang === 'en' ? 'en' : 'ru') + '&format=json';
     const d = await fetchJSON(url, 8000);
     const g = d && d.results && d.results[0];
 
@@ -2247,8 +2288,14 @@ async function checkCircleAlerts() {
   profile = new Set(sget('profile', []));
   circle = sget('circle', []);
   applyTheme(sget('theme','dark'), false);
-  renderChips();
-  renderCircleList();
+  let initialLang = sget('lang', '');
+  if(initialLang !== 'en' && initialLang !== 'ru'){
+    try{ initialLang = localStorage.getItem('auraLang') || ''; }catch(e){}
+  }
+  if(initialLang !== 'en' && initialLang !== 'ru'){
+    initialLang = /^en/i.test(navigator.language || '') ? 'en' : 'ru';
+  }
+  applyLang(initialLang, true);
   initSettings();
   initOnboard();
 
