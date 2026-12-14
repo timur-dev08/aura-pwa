@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Aura</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="theme-color" content="#050510">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aura">
+<script>try{var _t=localStorage.getItem('auraTheme');if(_t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; width:100%; overflow:hidden; overscroll-behavior:none; background:#0b1020; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,Arial,sans-serif;
+    user-select:none; background:#0b1020; color:#fff;
+  }
+
+  /* ===== SPLASH ===== */
+  #splash {
+    position:fixed; inset:0; z-index:100;
+    background:linear-gradient(180deg,#0a0f22,#12203f);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px;
+    transition:opacity .8s;
+  }
+  #splash.hide { opacity:0; pointer-events:none; }
+  .logo { font-size:46px; font-weight:200; letter-spacing:16px; padding-left:16px;
+          animation:pulse 2s ease-in-out infinite; }
+  .tag  { font-size:12px; color:rgba(255,255,255,.55); letter-spacing:1px; }
+  @keyframes pulse { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+  /* ===== ONBOARD ===== */
+  #onboard {
+    position:fixed; inset:0; z-index:95;
+    background:linear-gradient(180deg,#0a0f22,#16244a);
+    display:flex; flex-direction:column; align-items:center;
+    padding:calc(60px + env(safe-area-inset-top, 0px)) 24px calc(30px + env(safe-area-inset-bottom, 0px));
+    overflow-y:auto; scrollbar-width:none;
+  }
+  #onboard::-webkit-scrollbar { display:none; }
+  #onboard.hide { display:none; }
+  .obtitle { font-size:40px; font-weight:200; letter-spacing:14px; padding-left:14px; }
+  .obsub { font-size:12px; color:rgba(255,255,255,.55); margin:8px 0 30px; }
+  #obName { width:100%; height:48px; border-radius:14px;
+            border:1px solid rgba(255,255,255,.25);
+            background:rgba(255,255,255,.12); color:#fff; font-size:16px;
+            padding:0 16px; outline:none; text-align:center; }
+  .oblabel { font-size:13px; color:rgba(255,255,255,.7); margin:22px 0 10px; text-align:center; }
+  #obGo { width:100%; height:48px; border:none; border-radius:14px; margin-top:26px;
+          background:linear-gradient(135deg,#3d8fd6,#7a5fe0); color:#fff;
+          font-size:16px; font-weight:700; cursor:pointer; }
+
+  /* ===== ФОН ===== */
+  #sky,#stars,#glow,#clouds,#fog,#fx,#flash {
+    position:fixed; inset:0; pointer-events:none;
+  }
+  #sky    { z-index:0; }
+  #stars  { z-index:1; display:none; }
+  #glow   { z-index:1; display:none; }
+  #clouds { z-index:2; }
+  #fog    { z-index:2; display:none; }
+  #fx     { z-index:3; }
+  #flash  { z-index:4; background:#fff; opacity:0; }
+
+  #stars i { position:absolute; background:#fff; border-radius:50%;
+             animation:tw ease-in-out infinite alternate; }
+  @keyframes tw { from{opacity:.12} to{opacity:.95} }
+
+  .cloud { position:absolute; left:-280px; filter:blur(18px); animation:drift linear infinite; }
+  @keyframes drift { from{transform:translateX(0)} to{transform:translateX(960px)} }
+
+  .glow-day {
+    position:absolute; top:-80px; right:-70px; width:360px; height:360px;
+    border-radius:50%; filter:blur(28px);
+    background:radial-gradient(closest-side,rgba(255,246,205,.8),transparent 72%);
+  }
+  .glow-evening {
+    position:absolute; left:50%; bottom:16%; transform:translateX(-50%);
+    width:420px; height:300px; border-radius:50%; filter:blur(30px);
+    background:radial-gradient(closest-side,rgba(255,170,90,.6),transparent 72%);
+  }
+  .glow-moon {
+    position:absolute; top:64px; right:52px; width:110px; height:110px;
+    border-radius:50%; filter:blur(6px);
+    background:radial-gradient(circle,#f6f8ff 0%,rgba(228,236,255,.85) 28%,transparent 68%);
+  }
+
+  #fog i {
+    position:absolute; left:-30%; width:160%; height:95px; filter:blur(26px);
+    background:linear-gradient(90deg,transparent,rgba(222,228,232,.5),transparent);
+    animation:fogmove ease-in-out infinite alternate;
+  }
+  #fog i:nth-child(1){ top:12%; animation-duration:9s; }
+  #fog i:nth-child(2){ top:32%; animation-duration:13s; animation-delay:-4s; }
+  #fog i:nth-child(3){ top:52%; animation-duration:10s; animation-delay:-2s; }
+  #fog i:nth-child(4){ top:72%; animation-duration:15s; animation-delay:-7s; }
+  @keyframes fogmove { from{transform:translateX(-6%)} to{transform:translateX(6%)} }
+
+  /* ===== КОНТЕНТ ===== */
+  #content {
+    position:relative; z-index:10; height:100%;
+    display:flex; flex-direction:column; align-items:center;
+    padding:calc(40px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y:auto; overflow-x:hidden;
+    scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  }
+  #content::-webkit-scrollbar { display:none; }
+  #content > * { flex:0 0 auto; min-width:0; }
+  .feed { width:100%; max-width:none; margin:0 auto; }
+
+  #brand { font-size:11px; letter-spacing:6px; font-weight:600;
+           color:rgba(255,255,255,.5); margin-bottom:8px; }
+  #greet { font-size:15px; color:rgba(255,255,255,.88); margin-bottom:3px;
+           text-shadow:0 1px 8px rgba(0,0,0,.3); }
+  #city { font-size:24px; font-weight:600; text-shadow:0 1px 12px rgba(0,0,0,.35); }
+  #meta { font-size:12px; color:rgba(255,255,255,.78); margin-top:3px;
+          text-shadow:0 1px 8px rgba(0,0,0,.3); }
+  #temp { font-size:96px; font-weight:200; line-height:1.04; letter-spacing:-4px;
+          margin-top:6px; text-shadow:0 2px 22px rgba(0,0,0,.28); }
+  #cond { font-size:19px; margin-top:-2px; text-shadow:0 1px 10px rgba(0,0,0,.3); }
+  #sub  { font-size:14px; color:rgba(255,255,255,.88); margin-top:5px;
+          text-shadow:0 1px 8px rgba(0,0,0,.3); }
+
+  /* ===== LIQUID GLASS КАРТОЧКИ ===== */
+  .card {
+    background:linear-gradient(135deg,
+      rgba(255,255,255,.12) 0%,
+      rgba(255,255,255,.05) 50%,
+      rgba(255,255,255,.08) 100%);
+    backdrop-filter:blur(30px) saturate(180%) brightness(1.1);
+    -webkit-backdrop-filter:blur(30px) saturate(180%) brightness(1.1);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:22px; padding:14px 16px;
+    box-shadow:
+      0 8px 32px rgba(0,0,0,.25),
+      inset 0 1px 0 rgba(255,255,255,.2),
+      inset 0 -1px 0 rgba(255,255,255,.05);
+    transition:transform .15s;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before {
+    content:'';
+    position:absolute;
+    top:0; left:0; right:0;
+    height:1px;
+    background:linear-gradient(90deg,
+      transparent 0%,
+      rgba(255,255,255,.4) 50%,
+      transparent 100%);
+  }
+  .card:active { transform:scale(.97); }
+  .wide { width:100%; margin-top:10px; }
+  .ct { font-size:11px; letter-spacing:.6px; text-transform:uppercase;
+        color:rgba(255,255,255,.7); margin-bottom:7px; font-weight:600; }
+  .cv { font-size:22px; font-weight:600; }
+  .tips { font-size:14px; line-height:1.75; color:#f2f6fb; }
+
+  .reveal { animation:rise .55s cubic-bezier(.2,.8,.3,1) backwards; }
+  @keyframes rise { from{opacity:0; transform:translateY(16px)} }
+
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; margin-top:12px; }
+  .grid > .card { min-width:0; }
+
+  .auracard { display:flex; align-items:center; gap:14px; }
+  .ring { width:96px; height:96px; flex:none; }
+  .auraword { font-size:20px; font-weight:700; }
+  .auranote { font-size:13px; color:rgba(255,255,255,.75); margin-top:3px; line-height:1.5; }
+  .tmr { font-size:12px; color:rgba(255,255,255,.65); margin-top:6px; }
+
+  /* ===== ЧИПСЫ ПРОФИЛЕЙ ===== */
+  .chips { display:flex; flex-wrap:wrap; gap:9px; width:100%; }
+  .chip { flex:1 1 46%; min-width:0; text-align:center; padding:14px 8px; border-radius:16px;
+          font-size:14px; cursor:pointer; line-height:1.3; overflow-wrap:break-word;
+          background:rgba(255,255,255,.08);
+          border:1px solid rgba(255,255,255,.15);
+          color:rgba(255,255,255,.9);
+          backdrop-filter:blur(16px);
+          transition:all .2s; }
+  .chip.on {
+    background:linear-gradient(135deg,rgba(94,190,255,.35),rgba(160,120,255,.35));
+    border-color:rgba(140,210,255,.7);
+    color:#fff; font-weight:700;
+    box-shadow:0 0 20px rgba(94,190,255,.3), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+
+  /* ===== АККОРДЕОН ПРОФИЛЕЙ ===== */
+  .profile-accordion { width:100%; margin-top:10px; }
+  .profile-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; cursor:pointer;
+    background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.05));
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:22px;
+    box-shadow:0 8px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.2);
+    transition:all .2s;
+    position:relative;
+    overflow:hidden;
+  }
+  .profile-header::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+  }
+  .profile-header:active { transform:scale(.98); }
+  .profile-title { font-size:13px; font-weight:600; letter-spacing:.5px; color:rgba(255,255,255,.9); }
+  .profile-arrow {
+    font-size:18px; color:rgba(255,255,255,.6);
+    transition:transform .3s cubic-bezier(.2,.8,.3,1);
+  }
+  .profile-arrow.open { transform:rotate(180deg); }
+  .profile-body {
+    max-height:0; overflow:hidden;
+    transition:max-height .4s cubic-bezier(.2,.8,.3,1), margin .3s;
+    margin-top:0;
+  }
+  .profile-body.open {
+    max-height:500px;
+    margin-top:10px;
+  }
+  .profile-body-inner {
+    background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.04));
+    backdrop-filter:blur(30px) saturate(180%);
+    -webkit-backdrop-filter:blur(30px) saturate(180%);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:22px;
+    padding:14px 16px;
+    box-shadow:0 8px 32px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.15);
+  }
+
+  /* ===== КРУГ ЗАБОТЫ ===== */
+  .person { display:flex; align-items:center; gap:10px; padding:10px 0;
+            border-bottom:1px solid rgba(255,255,255,.08); }
+  .person:last-child { border-bottom:none; }
+  .pinfo { flex:1; min-width:0; }
+  .pname { font-size:14px; font-weight:600; }
+  .pnote { font-size:12px; color:rgba(255,255,255,.72); margin-top:2px; line-height:1.4; }
+  .pscore { min-width:42px; height:42px; border-radius:50%; flex:none;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:800; font-size:15px; }
+  .pdel { flex:none; width:26px; height:26px; border-radius:50%; cursor:pointer;
+          display:flex; align-items:center; justify-content:center;
+          color:rgba(255,255,255,.5); background:rgba(255,255,255,.08); font-size:12px; }
+  .pempty { font-size:13px; color:rgba(255,255,255,.7); line-height:1.6; }
+  .addbtn { width:100%; margin-top:10px; height:40px; border-radius:12px; cursor:pointer;
+            border:1px dashed rgba(255,255,255,.35); background:transparent;
+            color:rgba(255,255,255,.85); font-size:13px; }
+  .cform { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  .cform input { height:42px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
+                 background:rgba(255,255,255,.1); color:#fff; font-size:14px;
+                 padding:0 14px; outline:none; }
+  .cfbtns { display:flex; gap:8px; }
+  .cfbtns button { flex:1; height:42px; border-radius:12px; border:none; cursor:pointer;
+                   font-size:14px; font-weight:600; color:#fff; }
+  #cAdd { background:rgba(55,120,235,.7); }
+  #cCancel { background:rgba(255,255,255,.15); }
+  #cErr { font-size:12px; color:#ff8f8f; min-height:12px; }
+
+  /* ===== ЩИТЫ ===== */
+  .shields { display:flex; gap:8px; width:100%; }
+  .shield { flex:1; min-width:0; text-align:center; padding:10px 2px; border-radius:14px;
+            background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); }
+  .shield .si { font-size:20px; }
+  .shield .sl { font-size:11px; margin-top:5px; font-weight:700; }
+  .shield .sw { font-size:9px; color:rgba(255,255,255,.6); margin-top:2px;
+                text-transform:uppercase; letter-spacing:0;
+                line-height:1.15; white-space:nowrap; }
+  @media (max-width:360px) {
+    .shield .sw { display:none; }
+    .shield .sl { font-size:10px; }
+    #setChips .chip, #obChips .chip { flex:1 1 100%; }
+  }
+  .lv0 .sl{color:#4cd964} .lv1 .sl{color:#ffd60a}
+  .lv2 .sl{color:#ff9f0a} .lv3 .sl{color:#ff453a}
+  .lv3 { border-color:rgba(255,69,58,.5); background:rgba(255,69,58,.12); }
+
+  .challenge {
+    background:linear-gradient(135deg,rgba(94,190,255,.25),rgba(160,120,255,.25));
+  }
+  .chtext { font-size:14px; font-weight:600; line-height:1.55; }
+
+  .tl { display:flex; flex-direction:column; gap:11px; }
+  .tlrow { display:flex; align-items:baseline; gap:10px; }
+  .tltime { font-size:12px; font-weight:700; min-width:92px; flex:none; }
+  .tltext { font-size:13.5px; color:#eef3f9; line-height:1.45; }
+  .tlrow.good .tltime { color:#4cd964; }
+  .tlrow.warn .tltime { color:#ffd60a; }
+  .tlrow.bad  .tltime { color:#ff6b6b; }
+
+  #hoursViewport { width:100%; overflow-x:auto; overflow-y:hidden;
+                   overscroll-behavior-x:contain; scrollbar-width:none;
+                   -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
+  #hoursViewport::-webkit-scrollbar { display:none; }
+  #hoursTrack { width:max-content; min-width:100%; }
+  #spark { display:block; width:100%; height:46px; margin:2px 0 10px; }
+  #hours { display:flex; gap:6px; width:max-content; }
+  .hr { display:flex; flex-direction:column; align-items:center; gap:2px;
+        flex:0 0 64px; width:64px; scroll-snap-align:start;
+        padding:7px 2px; border-radius:12px;
+        background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.07); }
+  .hr .t { font-size:11px; color:rgba(255,255,255,.7); }
+  .hr .i { font-size:18px; line-height:1.2; }
+  .hr .v { font-size:13px; font-weight:600; }
+  .hr .p { font-size:9px; color:#8fd0ff; min-height:11px; }
+  .hr.now { background:rgba(255,214,10,.14); border-color:rgba(255,214,10,.55); }
+  .hr.now .t { color:#ffd60a; font-weight:700; }
+
+  #week { display:flex; flex-direction:column; margin-top:2px; }
+  .wrow { display:flex; align-items:center; gap:8px; padding:7px 0;
+          border-top:1px solid rgba(255,255,255,.08); }
+  .wrow:first-child { border-top:none; }
+  .wd { flex:0 0 72px; font-size:12.5px; color:rgba(255,255,255,.7); }
+  .wi { flex:0 0 22px; text-align:center; font-size:17px; line-height:1; }
+  .wt { flex:1; text-align:right; font-size:13px; font-weight:600; }
+  .wt span { font-weight:500; color:rgba(255,255,255,.45); margin-left:4px; }
+  .wp { flex:0 0 48px; text-align:right; font-size:10.5px; color:#8fd0ff; }
+  .wrow.now .wd { color:#ffd60a; font-weight:700; }
+  html[data-theme="light"] .wrow { border-top-color:rgba(20,32,51,.08); }
+  html[data-theme="light"] .wd { color:rgba(20,32,51,.65); }
+  html[data-theme="light"] .wt { color:#142033; }
+  html[data-theme="light"] .wt span { color:rgba(20,32,51,.5); }
+  html[data-theme="light"] .wp { color:#2f7de1; }
+  html[data-theme="light"] .wrow.now .wd { color:#b98900; }
+
+  .sunrow { display:flex; justify-content:space-between; align-items:flex-end; margin-top:8px; }
+  .st { font-size:11px; color:rgba(255,255,255,.6); }
+  .sv { font-size:16px; font-weight:600; }
+  .small { font-size:12px; color:rgba(255,255,255,.72); }
+
+  #rainNote { font-size:14px; margin-top:2px; }
+  #bars { display:flex; align-items:flex-end; gap:3px; height:54px; margin-top:10px; }
+  .bar { flex:1; border-radius:3px 3px 0 0;
+         background:linear-gradient(180deg,#7ec4f7,#3d8fd6); }
+  #barTimes { display:flex; justify-content:space-between; margin-top:6px;
+              font-size:10px; color:rgba(255,255,255,.5); }
+
+  /* ===== ПОИСК ===== */
+  .search { display:flex; gap:8px; width:100%; margin-top:14px; }
+  .search input {
+    flex:1; min-width:0; height:44px; padding:0 15px; color:#fff; font-size:14px; outline:none;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2);
+    border-radius:14px;
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  }
+  .search input::placeholder { color:rgba(255,255,255,.55); }
+  .search button {
+    height:44px; padding:0 16px; border:none; border-radius:14px; cursor:pointer;
+    color:#fff; font-size:14px; font-weight:600;
+    background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.2);
+    backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  }
+  #find { background:rgba(55,120,235,.6); }
+  .search button:active { transform:scale(.96); }
+
+  .city-btn {
+    padding:8px 14px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.08);
+    color:white; font-size:13px; cursor:pointer;
+    backdrop-filter:blur(10px);
+    transition:all .15s;
+  }
+  .city-btn:active { transform:scale(.95); background:rgba(255,255,255,.15); }
+
+  .stats-link {
+    display:block; text-align:center; font-size:12px;
+    color:rgba(255,255,255,.6); text-decoration:none; margin-bottom:8px;
+  }
+  /* ===== ПЛАНШЕТЫ И ШИРОКИЕ ЭКРАНЫ ===== */
+  @media (min-width: 700px) {
+    #content { padding-left:24px; padding-right:24px; }
+    .feed { columns:2; column-gap:16px; }
+    .feed > * {
+      break-inside:avoid; -webkit-column-break-inside:avoid;
+      margin-top:0; margin-bottom:14px;
+    }
+    #settings .set-head,
+    #settings .set-card,
+    #settings .set-note {
+      max-width:760px; margin-left:auto; margin-right:auto;
+    }
+    #obName, #obGo, #obChips { width:100%; max-width:480px; }
+  }
+  @media (min-width: 1100px) {
+    #content { padding-left:32px; padding-right:32px; }
+    .feed { column-gap:20px; }
+  }
+  @media (min-width: 1200px) {
+    .feed { columns:3; }
+  }
+  @media (min-width: 1700px) {
+    .feed { columns:4; }
+  }
+  @media (min-width: 700px) and (max-height: 620px) and (orientation: landscape) {
+    #content { padding-top:calc(20px + env(safe-area-inset-top, 0px)); }
+    #temp { font-size:64px; }
+    #brand { margin-bottom:4px; }
+  }
+
+  /* ===== СВЕТЛАЯ ТЕМА / ПОДЛОЖКА ===== */
+  #wash { position:fixed; inset:0; z-index:5; pointer-events:none;
+          background:transparent; transition:background .35s ease; }
+  html[data-theme="light"] #wash {
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(233,240,249,.92));
+  }
+
+  /* ===== КАРТОЧКА НАСТРОЕК В КОНЦЕ ЛЕНТЫ ===== */
+  .settings-card {
+    display:flex; align-items:center; gap:12px;
+    width:100%; margin-top:10px; padding:16px;
+    cursor:pointer; text-align:left; color:inherit; font:inherit;
+    -webkit-appearance:none; appearance:none;
+  }
+  .settings-card-ico { font-size:20px; flex:none; }
+  .settings-card-text { flex:1; min-width:0; font-size:15px; font-weight:600; }
+  .settings-card-arrow { flex:none; font-size:22px; line-height:1;
+    color:rgba(255,255,255,.45); }
+
+  /* ===== ЭКРАН НАСТРОЕК ===== */
+  #settings {
+    position:fixed; inset:0; z-index:200; display:none;
+    background:linear-gradient(180deg,#0a0f22,#16244a);
+    padding:calc(18px + env(safe-area-inset-top, 0px)) 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    overflow-y:auto; overflow-x:hidden; scrollbar-width:none;
+  }
+  #settings::-webkit-scrollbar { display:none; }
+  #settings.open { display:block; animation:setin .28s cubic-bezier(.2,.8,.3,1); }
+  @keyframes setin { from { opacity:0; transform:translateY(16px); } }
+  .set-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .set-back {
+    width:40px; height:40px; flex:none; border-radius:50%; cursor:pointer;
+    border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.1);
+    color:#fff; font-size:20px; display:flex; align-items:center; justify-content:center;
+  }
+  .set-title { font-size:22px; font-weight:700; }
+  .set-card {
+    background:rgba(24,31,44,.5); border:1px solid rgba(255,255,255,.16);
+    border-radius:20px; padding:16px; margin-bottom:12px;
+    backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px);
+  }
+  .set-input {
+    width:100%; height:46px; border-radius:13px; outline:none;
+    border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.1);
+    color:#fff; font-size:15px; padding:0 14px;
+  }
+  .set-input::placeholder { color:rgba(255,255,255,.45); }
+  .seg {
+    display:flex; gap:6px; padding:4px; border-radius:14px;
+    background:rgba(255,255,255,.07);
+  }
+  .seg-btn {
+    flex:1; min-width:0; height:40px; border:none; border-radius:11px; cursor:pointer;
+    background:transparent; color:rgba(255,255,255,.72);
+    font-size:14px; font-weight:600; white-space:nowrap;
+  }
+  .seg-btn.on {
+    background:rgba(94,190,255,.35); color:#fff;
+    box-shadow:0 0 16px rgba(94,190,255,.25), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .set-note { text-align:center; font-size:11px; color:rgba(255,255,255,.4); margin-top:22px; }
+
+  /* ===== СВЕТЛАЯ ТЕМА ===== */
+  html[data-theme="light"] body { color:#142033; }
+  html[data-theme="light"] #splash { background:linear-gradient(180deg,#f3f7fc,#dfe8f4); }
+  html[data-theme="light"] .logo,
+  html[data-theme="light"] .obtitle { color:#1b2a44; }
+  html[data-theme="light"] .tag,
+  html[data-theme="light"] .obsub,
+  html[data-theme="light"] .oblabel { color:rgba(20,32,51,.58); }
+  html[data-theme="light"] #onboard { background:linear-gradient(180deg,#f3f7fc,#dfe8f4); }
+  html[data-theme="light"] #obName {
+    background:rgba(255,255,255,.8); border-color:rgba(20,32,51,.16); color:#142033;
+  }
+  html[data-theme="light"] #brand,
+  html[data-theme="light"] #meta,
+  html[data-theme="light"] #sub { color:rgba(20,32,51,.58); text-shadow:none; }
+  html[data-theme="light"] #greet,
+  html[data-theme="light"] #city,
+  html[data-theme="light"] #temp,
+  html[data-theme="light"] #cond {
+    color:#142033; text-shadow:0 1px 10px rgba(255,255,255,.75);
+  }
+  html[data-theme="light"] .card,
+  html[data-theme="light"] .profile-header,
+  html[data-theme="light"] .profile-body-inner {
+    background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.82));
+    border-color:rgba(20,32,51,.1);
+    box-shadow:0 8px 28px rgba(30,50,90,.12), inset 0 1px 0 #fff;
+    backdrop-filter:blur(20px) saturate(120%);
+    -webkit-backdrop-filter:blur(20px) saturate(120%);
+  }
+  html[data-theme="light"] .card::before,
+  html[data-theme="light"] .profile-header::before {
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);
+  }
+  html[data-theme="light"] .ct { color:rgba(20,32,51,.58); }
+  html[data-theme="light"] .cv,
+  html[data-theme="light"] .tips,
+  html[data-theme="light"] .chtext,
+  html[data-theme="light"] .tltext,
+  html[data-theme="light"] #rainNote { color:#17263f; }
+  html[data-theme="light"] .auranote,
+  html[data-theme="light"] .tmr,
+  html[data-theme="light"] .pnote,
+  html[data-theme="light"] .small,
+  html[data-theme="light"] .st { color:rgba(20,32,51,.65); }
+  html[data-theme="light"] .pname { color:#142033; }
+  html[data-theme="light"] .person { border-bottom-color:rgba(20,32,51,.08); }
+  html[data-theme="light"] .pdel { background:rgba(20,32,51,.06); color:rgba(20,32,51,.55); }
+  html[data-theme="light"] .pempty { color:rgba(20,32,51,.65); }
+  html[data-theme="light"] .addbtn {
+    border-color:rgba(20,32,51,.28); color:rgba(20,32,51,.8);
+  }
+  html[data-theme="light"] .cform input,
+  html[data-theme="light"] .set-input {
+    background:rgba(255,255,255,.85); border-color:rgba(20,32,51,.16); color:#142033;
+  }
+  html[data-theme="light"] .cform input::placeholder,
+  html[data-theme="light"] .set-input::placeholder { color:rgba(20,32,51,.45); }
+  html[data-theme="light"] #cCancel { background:rgba(20,32,51,.12); color:#142033; }
+  html[data-theme="light"] .chip {
+    background:rgba(255,255,255,.72); border-color:rgba(20,32,51,.12); color:#142033;
+  }
+  html[data-theme="light"] .chip.on {
+    background:linear-gradient(135deg,rgba(94,190,255,.3),rgba(160,120,255,.22));
+    border-color:rgba(55,120,235,.5); color:#0f2038;
+  }
+  html[data-theme="light"] .shield {
+    background:rgba(255,255,255,.55); border-color:rgba(20,32,51,.08);
+  }
+  html[data-theme="light"] .shield .sw { color:rgba(20,32,51,.55); }
+  html[data-theme="light"] .lv1 .sl { color:#9a7400; }
+  html[data-theme="light"] .lv2 .sl { color:#b35c00; }
+  html[data-theme="light"] .lv3 .sl { color:#c62828; }
+  html[data-theme="light"] .lv3 {
+    border-color:rgba(198,40,40,.35); background:rgba(198,40,40,.08);
+  }
+  html[data-theme="light"] .challenge {
+    background:linear-gradient(135deg,rgba(94,190,255,.22),rgba(160,120,255,.18));
+  }
+  html[data-theme="light"] .tlrow.good .tltime { color:#1f8a4c; }
+  html[data-theme="light"] .tlrow.warn .tltime { color:#9a7400; }
+  html[data-theme="light"] .tlrow.bad .tltime { color:#c62828; }
+  html[data-theme="light"] .hr {
+    background:rgba(255,255,255,.55); border-color:rgba(20,32,51,.08);
+  }
+  html[data-theme="light"] .hr .t { color:rgba(20,32,51,.65); }
+  html[data-theme="light"] .hr .v { color:#142033; }
+  html[data-theme="light"] .hr .p { color:#2b6fae; }
+  html[data-theme="light"] .hr.now {
+    background:rgba(255,214,10,.2); border-color:rgba(190,150,0,.5);
+  }
+  html[data-theme="light"] .hr.now .t { color:#8a6400; }
+  html[data-theme="light"] #curveLine { stroke:rgba(20,50,90,.8); }
+  html[data-theme="light"] #curveFill { fill:rgba(61,143,214,.2); }
+  html[data-theme="light"] #barTimes { color:rgba(20,32,51,.45); }
+  html[data-theme="light"] .search input {
+    background:rgba(255,255,255,.82); border-color:rgba(20,32,51,.15); color:#142033;
+  }
+  html[data-theme="light"] .search input::placeholder { color:rgba(20,32,51,.45); }
+  html[data-theme="light"] .search button {
+    background:rgba(20,32,51,.06); border-color:rgba(20,32,51,.12); color:#142033;
+  }
+  html[data-theme="light"] #find { background:rgba(55,120,235,.85); color:#fff; }
+  html[data-theme="light"] .city-btn {
+    background:rgba(255,255,255,.72); border-color:rgba(20,32,51,.12); color:#142033;
+  }
+  html[data-theme="light"] .stats-link { color:rgba(20,32,51,.55); }
+  html[data-theme="light"] .settings-card-arrow { color:rgba(20,32,51,.42); }
+  html[data-theme="light"] #settings { background:linear-gradient(180deg,#f3f7fc,#dfe8f4); }
+  html[data-theme="light"] .set-title { color:#142033; }
+  html[data-theme="light"] .set-back {
+    background:rgba(255,255,255,.8); border-color:rgba(20,32,51,.14); color:#142033;
+  }
+  html[data-theme="light"] .set-card {
+    background:rgba(255,255,255,.88); border-color:rgba(20,32,51,.1);
+  }
+  html[data-theme="light"] .seg { background:rgba(20,32,51,.06); }
+  html[data-theme="light"] .seg-btn { color:rgba(20,32,51,.68); }
+  html[data-theme="light"] .seg-btn.on {
+    background:#fff; color:#142033;
+    box-shadow:0 2px 10px rgba(30,50,90,.16);
+  }
+  html[data-theme="light"] .set-note { color:rgba(20,32,51,.45); }
+  /* ===== УСТАНОВКА НА iOS ===== */
+  .ios-install { position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); z-index:300;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:12px 14px; border-radius:16px;
+    background:rgba(18,30,52,.96); border:1px solid rgba(255,255,255,.18);
+    box-shadow:0 12px 40px rgba(0,0,0,.45); color:#fff; font-size:13px; line-height:1.35;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+  .ios-install[hidden] { display:none; }
+  .ios-install b { display:block; font-size:14px; margin-bottom:2px; }
+  .ios-install span { color:rgba(255,255,255,.7); }
+  .ios-install button { flex:none; width:30px; height:30px; border:none; border-radius:50%;
+    background:rgba(255,255,255,.12); color:#fff; font-size:17px; line-height:1; }
+  html[data-theme="light"] .ios-install { background:rgba(255,255,255,.97); color:#142033; border-color:rgba(20,32,51,.12); }
+  html[data-theme="light"] .ios-install span { color:rgba(20,32,51,.6); }
+  html[data-theme="light"] .ios-install button { background:rgba(20,32,51,.08); color:#142033; }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo">AURA</div>
+  <div class="tag">атмосфера вокруг и внутри тебя</div>
+</div>
+
+<div id="onboard">
+  <div class="obtitle">AURA</div>
+  <div class="obsub">атмосфера вокруг и внутри тебя</div>
+  <input id="obName" placeholder="Как тебя зовут?" maxlength="20">
+  <div class="oblabel">Что про тебя? Можно несколько</div>
+  <div class="chips" id="obChips"></div>
+  <button id="obGo">Начать ✨</button>
+</div>
+
+<div id="sky"></div>
+<div id="stars"></div>
+<div id="glow"></div>
+<div id="clouds"></div>
+<div id="fog"><i></i><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="wash"></div>
+
+<div id="content">
+  <div id="brand">A U R A</div>
+  <a href="stats.html" class="stats-link" id="statsLink">📊 Статистика</a>
+  <div id="greet"></div>
+  <div id="city">…</div>
+  <div id="meta"></div>
+  <div id="temp">…</div>
+  <div id="cond">Загрузка…</div>
+  <div id="sub"></div>
+
+  <div class="feed">
+  <div class="card wide auracard">
+    <svg class="ring" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="50" fill="none"
+              stroke="rgba(255,255,255,.14)" stroke-width="9"/>
+      <circle id="ringVal" cx="60" cy="60" r="50" fill="none"
+              stroke="#4cd964" stroke-width="9" stroke-linecap="round"
+              stroke-dasharray="314" stroke-dashoffset="314"
+              transform="rotate(-90 60 60)"
+              style="transition:stroke-dashoffset 1.2s cubic-bezier(.22,.9,.32,1),stroke .6s"/>
+      <text id="ringNum" x="60" y="57" text-anchor="middle"
+            font-size="30" font-weight="200" fill="#fff">—</text>
+      <text x="60" y="76" text-anchor="middle" font-size="9"
+            fill="rgba(255,255,255,.5)" letter-spacing="2">АУРА</text>
+    </svg>
+    <div>
+      <div class="ct">Индекс самочувствия</div>
+      <div class="auraword" id="auraWord">—</div>
+      <div class="auranote" id="auraNote"></div>
+      <div class="tmr" id="tmr"></div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">💞 Круг заботы</div>
+    <div id="circleList"></div>
+    <div class="cform" id="circleForm" style="display:none">
+      <input id="cName" placeholder="Имя (например, мама)" maxlength="20">
+      <input id="cCity" placeholder="Город (например, Сочи)">
+      <div id="cErr"></div>
+      <div class="cfbtns">
+        <button id="cAdd">Добавить</button>
+        <button id="cCancel">Отмена</button>
+      </div>
+    </div>
+    <button class="addbtn" id="cShow">➕ Добавить близкого человека</button>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">🛡 Щиты дня</div>
+    <div class="shields" id="shields"></div>
+  </div>
+
+  <div class="card wide challenge">
+    <div class="ct">🎯 Вызов дня</div>
+    <div class="chtext" id="challenge"></div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">🗓 Ваш день — умный план</div>
+    <div class="tl" id="timeline"></div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">⏰ Следующие 24 часа</div>
+    <div id="hoursViewport">
+      <div id="hoursTrack">
+        <svg id="spark" viewBox="0 0 300 46" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tgrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="rgba(255,255,255,.28)"/>
+              <stop offset="1" stop-color="rgba(255,255,255,0)"/>
+            </linearGradient>
+          </defs>
+          <path id="curveFill" fill="url(#tgrad)"/>
+          <path id="curveLine" fill="none" stroke="rgba(255,255,255,.95)"
+                stroke-width="2" stroke-linecap="round"
+                vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div id="hours"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">📅 На неделю</div>
+    <div id="week"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="ct">💧 Влажность</div><div class="cv" id="cHum">—</div></div>
+    <div class="card"><div class="ct">☀️ УФ-индекс</div><div class="cv" id="cUv">—</div></div>
+    <div class="card"><div class="ct">💨 Ветер</div><div class="cv" id="cWind">—</div></div>
+    <div class="card"><div class="ct">🌡 Ощущается</div><div class="cv" id="cFeels">—</div></div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">🌅 Солнце</div>
+    <svg viewBox="0 0 300 92" style="width:100%;display:block;margin-top:4px;">
+      <defs>
+        <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="rgba(255,213,74,.95)"/>
+          <stop offset="1" stop-color="rgba(255,159,10,.95)"/>
+        </linearGradient>
+      </defs>
+      <path d="M20 80 Q150 -30 280 80" fill="none"
+            stroke="url(#sunGrad)" stroke-width="2" stroke-dasharray="4 5"/>
+      <line x1="10" y1="80" x2="290" y2="80"
+            stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+      <circle id="sunhalo" cx="20" cy="80" r="13" fill="rgba(255,213,74,.3)"/>
+      <circle id="sundot" cx="20" cy="80" r="7" fill="#ffd54a"/>
+    </svg>
+    <div class="sunrow">
+      <div><div class="st">Восход</div><div class="sv" id="sunrise">—</div></div>
+      <div class="small" id="daylen"></div>
+      <div style="text-align:right"><div class="st">Закат</div><div class="sv" id="sunset">—</div></div>
+    </div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct">🌧 Вероятность осадков</div>
+    <div id="rainNote">—</div>
+    <div id="bars"></div>
+    <div id="barTimes"></div>
+  </div>
+
+  <div class="card wide">
+    <div class="ct" id="hTitle">❤️ Здоровье</div>
+    <div class="tips" id="adviceHealth"></div>
+  </div>
+  <div class="card wide">
+    <div class="ct" id="pTitle">📅 Планы на день</div>
+    <div class="tips" id="advicePlans"></div>
+  </div>
+
+  <!-- ПОИСК -->
+  <div class="search">
+    <input id="q" placeholder="Введите город…">
+    <button id="find">Найти</button>
+    <button id="geo">📍</button>
+  </div>
+
+  <!-- ПОПУЛЯРНЫЕ ГОРОДА -->
+  <div style="width:100%; margin-top:12px; display:flex; flex-wrap:wrap; gap:8px;">
+    <div class="ct" style="width:100%; margin-bottom:4px;">Популярные города:</div>
+    <button class="city-btn" onclick="quickCity('Москва',55.7558,37.6173)">Москва</button>
+    <button class="city-btn" onclick="quickCity('Санкт-Петербург',59.9343,30.3351)">Санкт-Петербург</button>
+    <button class="city-btn" onclick="quickCity('Краснодар',45.0355,38.9753)">Краснодар</button>
+    <button class="city-btn" onclick="quickCity('Новосибирск',55.0084,82.9357)">Новосибирск</button>
+    <button class="city-btn" onclick="quickCity('Екатеринбург',56.8389,60.6057)">Екатеринбург</button>
+    <button class="city-btn" onclick="quickCity('Казань',55.7887,49.1221)">Казань</button>
+    <button class="city-btn" onclick="quickCity('Сочи',43.6028,39.7342)">Сочи</button>
+    <button class="city-btn" onclick="quickCity('Ростов-на-Дону',47.2357,39.7015)">Ростов-на-Дону</button>
+  </div>
+
+  <button id="openSettings" class="card wide settings-card" type="button">
+    <span class="settings-card-ico">⚙️</span>
+    <span class="settings-card-text">Настройки</span>
+    <span class="settings-card-arrow">›</span>
+  </button>
+  </div>
+</div>
+
+<div id="settings" aria-hidden="true">
+  <div class="set-head">
+    <button id="closeSettings" class="set-back" type="button" aria-label="Назад">←</button>
+    <div class="set-title">Настройки</div>
+  </div>
+
+  <div class="set-card">
+    <div class="ct">Как тебя зовут</div>
+    <input id="setName" class="set-input" maxlength="20" placeholder="Имя">
+  </div>
+
+  <div class="set-card">
+    <div class="ct">Что про тебя</div>
+    <div class="chips" id="setChips"></div>
+  </div>
+
+  <div class="set-card">
+    <div class="ct">Тема оформления</div>
+    <div class="seg" id="themeSeg">
+      <button class="seg-btn" data-theme="dark" type="button">🌙 Тёмная</button>
+      <button class="seg-btn" data-theme="light" type="button">☀️ Светлая</button>
+    </div>
+  </div>
+
+  <div class="set-note">AURA · атмосфера вокруг и внутри тебя</div>
+</div>
+
+<script>
+// ================= ДАННЫЕ ПОГОДЫ =================
+const WMO={0:'Ясно',1:'Преимущественно ясно',2:'Переменная облачность',3:'Пасмурно',
+45:'Туман',48:'Изморозь',51:'Морось',53:'Морось',55:'Сильная морось',
+56:'Ледяная морось',57:'Ледяная морось',61:'Небольшой дождь',63:'Дождь',65:'Сильный дождь',
+66:'Ледяной дождь',67:'Ледяной дождь',71:'Небольшой снег',73:'Снег',75:'Сильный снег',
+77:'Снежная крупа',80:'Ливень',81:'Ливень',82:'Сильный ливень',85:'Снегопад',
+86:'Сильный снегопад',95:'Гроза',96:'Гроза с градом',99:'Гроза с градом'};
+
+const SKIES={
+ clear:  {day:'linear-gradient(180deg,#2f6fbe,#6fb0e6 55%,#cde9f8)',
+          evening:'linear-gradient(180deg,#2c3766,#b95f43 60%,#f0a35c)',
+          night:'linear-gradient(180deg,#060b20,#16244a 60%,#23395f)'},
+ cloudy: {day:'linear-gradient(180deg,#64778c,#93a5b6 55%,#bcc9d4)',
+          evening:'linear-gradient(180deg,#3d4457,#8a6256 65%,#c98d63)',
+          night:'linear-gradient(180deg,#0c111c,#1d2735 60%,#2c3947)'},
+ rain:   {day:'linear-gradient(180deg,#3c4c5e,#5d7085 55%,#8195a8)',
+          evening:'linear-gradient(180deg,#2b3040,#5c5148 65%,#8a6a52)',
+          night:'linear-gradient(180deg,#080c14,#141d2a 60%,#1f2b3a)'},
+ snow:   {day:'linear-gradient(180deg,#7c8fa3,#a8b8c8 55%,#dbe4ec)',
+          evening:'linear-gradient(180deg,#474c60,#8a7068 65%,#c98f76)',
+          night:'linear-gradient(180deg,#101623,#232f42 60%,#37455c)'},
+ thunder:{day:'linear-gradient(180deg,#1d2430,#333f4e 55%,#4a5866)',
+          evening:'linear-gradient(180deg,#191e2c,#3a3a44 65%,#514a4a)',
+          night:'linear-gradient(180deg,#05070d,#10151f 60%,#1a2230)'},
+ fog:    {day:'linear-gradient(180deg,#7e888e,#9aa4a9 55%,#c2cacd)',
+          evening:'linear-gradient(180deg,#4c5258,#7c6f66 65%,#a3876c)',
+          night:'linear-gradient(180deg,#0d1117,#1c232b 60%,#2a323b)'}
+};
+
+const CLOUDS={
+ clear:  [2,'rgba(255,255,255,.5)','rgba(255,220,190,.4)'],
+ cloudy: [6,'rgba(240,244,250,.8)','rgba(235,200,175,.6)'],
+ rain:   [6,'rgba(155,165,182,.85)','rgba(150,140,140,.7)'],
+ snow:   [5,'rgba(242,246,252,.85)','rgba(235,215,205,.6)'],
+ thunder:[6,'rgba(100,110,128,.9)','rgba(95,90,100,.8)'],
+ fog:    [0,'','']
+};
+
+function iconOf(code,isDay){
+  if(code===0)return isDay?'☀️':'🌙';
+  if(code<=2)return isDay?'🌤️':'☁️';
+  if(code===3)return'☁️';
+  if(code<=48)return'🌫️';
+  if(code<=57)return'🌦️';
+  if(code<=67)return'🌧️';
+  if(code<=77)return'❄️';
+  if(code<=82)return'🌧️';
+  if(code<=86)return'❄️';
+  return'⛈️';
+}
+
+const $=id=>document.getElementById(id);
+const sky=$('sky'),stars=$('stars'),glow=$('glow'),clouds=$('clouds'),fog=$('fog'),
+      flashEl=$('flash'),fx=$('fx'),ctx=fx.getContext('2d');
+let cur=null,windKmh=8,mode=null,parts=[],tt=0,thunderOn=false,firstDone=false,
+    lastPayload=null;
+
+// ================= ДАННЫЕ ДЛЯ ANDROID-ВИДЖЕТОВ =================
+let widgetState={city:'',lat:0,lon:0,temp:0,feels:0,hum:0,wind:0,uv:0,
+                 cond:'',icon:'',isDay:1,aura:0,auraWord:'—',theme:'dark',
+                 updated:0,circle:[]};
+
+function syncWidgets(){
+  try{
+    if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.WidgetBridge){
+      Capacitor.Plugins.WidgetBridge.saveWidgetData({data:JSON.stringify(widgetState)});
+    }
+  }catch(e){}
+}
+
+// ================= ХРАНИЛИЩЕ =================
+let store={};
+let usePy=false;
+function apiReady(){
+  return new Promise(res=>{
+    if(window.pywebview&&window.pywebview.api){ usePy=true; res(); return; }
+    if(window.Capacitor){ res(); return; }
+    window.addEventListener('pywebviewready',()=>{ usePy=true; res(); },{once:true});
+    setTimeout(res,1500);
+  });
+}
+async function initStore(){
+  await apiReady();
+  if(usePy){
+    try{ store=await window.pywebview.api.load_store(); }catch(e){ store={}; }
+  }else{
+    try{ store=JSON.parse(localStorage.getItem('auraStore')||'{}'); }catch(e){ store={}; }
+  }
+  if(!store)store={};
+}
+function persist(){
+  if(usePy){ try{ window.pywebview.api.save_store(JSON.stringify(store)); }catch(e){} }
+  else{ try{ localStorage.setItem('auraStore',JSON.stringify(store)); }catch(e){} }
+}
+function sget(k,def){ return (store&&k in store)?store[k]:def; }
+function sset(k,v){ store[k]=v; persist(); }
+
+// ================= ПРОФИЛИ =================
+const PROFILES=[
+  {id:'meteo', label:'💗 Метеочувствительный'},
+  {id:'allergy',label:'🤧 Аллергик'},
+  {id:'sport', label:'🏃 Спортсмен'},
+  {id:'kids',  label:'👶 Гуляю с детьми'},
+  {id:'driver',label:'🚗 Водитель'},
+  {id:'elder', label:'👵 Забочусь о пожилых'}
+];
+let profile=new Set();
+
+function saveProfile(){ sset('profile',[...profile]); }
+
+function renderChips(){
+  const box=$('setChips');
+  if(!box) return;
+  box.innerHTML=PROFILES.map(p=>
+    '<div class="chip'+(profile.has(p.id)?' on':'')+'" data-id="'+p.id+'">'
+    +p.label+'</div>').join('');
+  box.querySelectorAll('.chip').forEach(ch=>{
+    ch.onclick=()=>{
+      const id=ch.dataset.id;
+      if(profile.has(id))profile.delete(id); else profile.add(id);
+      saveProfile();
+      renderChips();
+      if(lastPayload)render(lastPayload.loc,lastPayload.d,true);
+    };
+  });
+}
+
+// ================= ИМЯ =================
+function getUserName(){ return sget('name',''); }
+function greetOf(){
+  const h=new Date().getHours();
+  if(h>=5&&h<11)return'Доброе утро';
+  if(h>=11&&h<17)return'Хорошего дня';
+  if(h>=17&&h<23)return'Добрый вечер';
+  return'Доброй ночи';
+}
+function updateGreet(){
+  const nm=getUserName();
+  $('greet').textContent=greetOf()+(nm?', '+nm:'')+' 👋';
+}
+
+// ================= НАСТРОЙКИ И ТЕМА =================
+let theme='dark';
+
+function applyTheme(t, persist){
+  theme = (t==='light') ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  const seg=$('themeSeg');
+  if(seg) seg.querySelectorAll('.seg-btn').forEach(b=>{
+    b.classList.toggle('on', b.dataset.theme===theme);
+  });
+  try{ localStorage.setItem('auraTheme', theme); }catch(e){}
+  if(persist) sset('theme', theme);
+  widgetState.theme=theme;
+  if(widgetState.updated) syncWidgets();
+}
+
+function openSettings(){
+  $('setName').value=getUserName();
+  renderChips();
+  applyTheme(theme,false);
+  const s=$('settings');
+  s.classList.add('open');
+  s.setAttribute('aria-hidden','false');
+  s.scrollTop=0;
+}
+
+function closeSettings(){
+  const n=$('setName').value.trim();
+  if(n!==getUserName()){
+    sset('name',n);
+    updateGreet();
+  }
+  const s=$('settings');
+  s.classList.remove('open');
+  s.setAttribute('aria-hidden','true');
+}
+
+function initSettings(){
+  $('openSettings').onclick=openSettings;
+  $('closeSettings').onclick=closeSettings;
+  $('setName').addEventListener('change',()=>{
+    sset('name',$('setName').value.trim());
+    updateGreet();
+  });
+  document.querySelectorAll('#themeSeg .seg-btn').forEach(b=>{
+    b.onclick=()=>applyTheme(b.dataset.theme,true);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && $('settings').classList.contains('open')) closeSettings();
+  });
+}
+
+// ================= ОНБОРДИНГ =================
+let obSel=new Set();
+function renderObChips(){
+  $('obChips').innerHTML=PROFILES.map(p=>
+    '<div class="chip'+(obSel.has(p.id)?' on':'')+'" data-id="'+p.id+'">'
+    +p.label+'</div>').join('');
+  document.querySelectorAll('#obChips .chip').forEach(ch=>{
+    ch.onclick=()=>{
+      const id=ch.dataset.id;
+      if(obSel.has(id))obSel.delete(id); else obSel.add(id);
+      renderObChips();
+    };
+  });
+}
+function startDefault(){
+  const last = readLastCity();
+  load(last || { city: 'Краснодар', lat: 45.0355, lon: 38.9753 });
+}
+
+function initOnboard(){
+  if(getUserName()){
+    $('onboard').classList.add('hide');
+    $('splash').classList.add('hide');
+    startDefault();
+    return;
+  }
+  $('splash').classList.add('hide');
+  obSel=new Set(profile);
+  renderObChips();
+  $('obGo').onclick=()=>{
+    const n=$('obName').value.trim();
+    sset('name',n);
+    profile=new Set(obSel); saveProfile(); renderChips();
+    $('onboard').classList.add('hide');
+    startDefault();
+  };
+}
+
+// ================= КРУГ ЗАБОТЫ =================
+let circle=[];
+function saveCircle(){ sset('circle',circle); }
+
+function personNote(o,sc){
+  if(o.feels>=32)return'🔥 Жара '+o.feels+'° — позвони, напомни про воду';
+  if(o.feels<=-10)return'🥶 Сильный холод — проверь, тепло ли одеты';
+  if(sc<45)return'❗ Тяжёлый погодный день — позвони, поддержи';
+  if(o.uv>=8)return'☀️ Экстремальный УФ — напомни про защиту';
+  return'✅ Всё спокойно';
+}
+
+function renderCircleList(items){
+  const list=$('circleList');
+  if(!circle.length){
+    list.innerHTML='<div class="pempty">Добавь родителей, детей, друзей — AURA будет следить за их погодой и подскажет, когда стоит позвонить ☎️</div>';
+    return;
+  }
+  list.innerHTML=circle.map((p,i)=>{
+    const it=items&&items[i];
+    const score=it?it.score:'…';
+    const col=it?auraColor(it.score):'#8fa3bf';
+    const note=it?personNote(it.o,it.score):'Загружаю…';
+    return '<div class="person"><div class="pinfo"><div class="pname">'
+      +p.name+' · '+p.city+'</div><div class="pnote">'+note+'</div></div>'
+      +'<div class="pscore" style="background:'+col+'22;border:1.5px solid '
+      +col+';color:'+col+'">'+score+'</div>'
+      +'<div class="pdel" data-i="'+i+'">✕</div></div>';
+  }).join('');
+  document.querySelectorAll('.pdel').forEach(d=>{
+    d.onclick=()=>{
+      circle.splice(+d.dataset.i,1); saveCircle();
+      renderCircleList(); loadCircle();
+    };
+  });
+}
+
+async function loadCircle(){
+  if(!circle.length){
+    widgetState.circle=[];
+    if(widgetState.updated) syncWidgets();
+    renderCircleList();
+    return;
+  }
+  renderCircleList();
+  const items=await Promise.all(circle.map(async p=>{
+    const key='circle_'+Number(p.lat).toFixed(3)+'_'+Number(p.lon).toFixed(3);
+    try{
+      const u='https://api.open-meteo.com/v1/forecast?latitude='+p.lat
+        +'&longitude='+p.lon
+        +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,wind_speed_10m';
+      const ctrl=new AbortController();
+      const tid=setTimeout(()=>ctrl.abort(),4000);
+      const r=await fetch(u,{signal:ctrl.signal});
+      clearTimeout(tid);
+      const c=(await r.json()).current;
+      const o={temp:Math.round(c.temperature_2m),
+               feels:Math.round(c.apparent_temperature),
+               hum:c.relative_humidity_2m,uv:c.uv_index,
+               wind:Math.round(c.wind_speed_10m),maxP12:0,pDelta:0};
+      const score=auraScore(o);
+      try{ localStorage.setItem(key,JSON.stringify({t:Date.now(),o:o,score:score})); }catch(e){}
+      return {o:o,score:score};
+    }catch(e){
+      try{
+        const c=JSON.parse(localStorage.getItem(key)||'null');
+        if(c&&c.o) return {o:c.o,score:c.score,stale:true};
+      }catch(_){}
+      return null;
+    }
+  }));
+  renderCircleList(items);
+  widgetState.circle = circle.map((p,i)=>{
+    const it=items&&items[i];
+    return {name:p.name,city:p.city,lat:p.lat,lon:p.lon,
+            score:it?it.score:null,
+            note:it?personNote(it.o,it.score):''};
+  });
+  if(widgetState.updated) syncWidgets();
+}
+
+// ================= ХОЛСТ =================
+function resizeFx(){
+  const d=devicePixelRatio||1;
+  fx.width=innerWidth*d; fx.height=innerHeight*d;
+  ctx.setTransform(d,0,0,d,0,0);
+}
+addEventListener('resize',resizeFx); resizeFx();
+
+function setMode(m){
+  mode=m; parts=[];
+  const W=innerWidth,H=innerHeight;
+  if(m==='rain'){
+    for(let i=0;i<150;i++){
+      const near=i%3===0;
+      parts.push({x:Math.random()*(W+80)-40,y:Math.random()*H,
+        s:near?11+Math.random()*5:6+Math.random()*3,
+        l:near?18+Math.random()*6:10+Math.random()*5,
+        w:near?1.8:1,
+        c:near?'rgba(210,228,248,.75)':'rgba(160,185,212,.45)'});
+    }
+  }else if(m==='snow'){
+    for(let i=0;i<110;i++){
+      const z=Math.random();
+      parts.push({x:Math.random()*W,y:Math.random()*H,
+        s:0.6+z*1.8,r:1+z*2.6,ph:Math.random()*6.28,
+        c:'rgba(255,255,255,'+(0.45+z*0.5).toFixed(2)+')'});
+    }
+  }
+}
+
+function tick(){
+  const W=innerWidth,H=innerHeight;
+  ctx.clearRect(0,0,W,H);
+  const slant=-(1.5+windKmh*0.08);
+  if(mode==='rain'){
+    ctx.lineCap='round';
+    for(const p of parts){
+      p.y+=p.s; p.x+=slant*0.35;
+      if(p.y>H+25){p.y=-30;p.x=Math.random()*(W+80)-40;}
+      ctx.strokeStyle=p.c; ctx.lineWidth=p.w;
+      ctx.beginPath(); ctx.moveTo(p.x,p.y);
+      ctx.lineTo(p.x+slant,p.y+p.l); ctx.stroke();
+    }
+  }else if(mode==='snow'){
+    for(const p of parts){
+      p.y+=p.s; p.x+=Math.sin(tt*1.4+p.ph)*0.5+slant*0.12;
+      if(p.y>H+6){p.y=-6;p.x=Math.random()*W;}
+      if(p.x>W+6)p.x=-6; if(p.x<-6)p.x=W+6;
+      ctx.fillStyle=p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+    }
+  }
+  tt+=0.016; requestAnimationFrame(tick);
+}
+tick();
+
+// ================= СЦЕНА =================
+function buildClouds(n,col){
+  clouds.innerHTML='';
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='cloud';
+    const w=180+Math.random()*230,h=w*(0.26+Math.random()*0.16);
+    c.style.width=w+'px'; c.style.height=h+'px';
+    c.style.top=(3+Math.random()*40)+'%';
+    c.style.background='radial-gradient(closest-side,'+col+',transparent 72%)';
+    const dur=45+Math.random()*55;
+    c.style.animationDuration=dur+'s';
+    c.style.animationDelay=(-Math.random()*dur)+'s';
+    clouds.appendChild(c);
+  }
+}
+
+function buildStars(){
+  stars.innerHTML='';
+  for(let i=0;i<75;i++){
+    const s=document.createElement('i');
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*55+'%';
+    const z=Math.random();
+    s.style.width=s.style.height=(0.8+z*1.9)+'px';
+    s.style.animationDuration=(2+Math.random()*4)+'s';
+    s.style.animationDelay=(-Math.random()*5)+'s';
+    stars.appendChild(s);
+  }
+}
+buildStars();
+
+function flash(){
+  flashEl.style.opacity=.55;
+  setTimeout(()=>flashEl.style.opacity=0,90);
+}
+function boltLoop(){
+  if(!thunderOn)return;
+  flash();
+  if(Math.random()<.4)setTimeout(flash,150);
+  setTimeout(boltLoop,3500+Math.random()*5500);
+}
+
+function sceneOf(code){
+  if(code>=95)return'thunder';
+  if((code>=71&&code<=77)||code===85||code===86)return'snow';
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return'rain';
+  if(code===45||code===48)return'fog';
+  if(code<=2)return'clear';
+  return'cloudy';
+}
+function periodOf(isDay){
+  const h=new Date().getHours();
+  if(!isDay)return(h>=4&&h<7)?'evening':'night';
+  return h>=17?'evening':'day';
+}
+
+function applyScene(scene,period){
+  sky.style.background=SKIES[scene][period];
+  const cfg=CLOUDS[scene];
+  buildClouds(cfg[0],period==='evening'?cfg[2]:cfg[1]);
+  clouds.style.filter=period==='night'?'brightness(.5)':'';
+  stars.style.display=(period==='night'&&scene==='clear')?'block':'none';
+  fog.style.display=scene==='fog'?'block':'none';
+
+  glow.className=''; glow.style.display='none';
+  if(scene==='clear'){
+    glow.style.display='block';
+    glow.className=period==='day'?'glow-day':period==='evening'?'glow-evening':'glow-moon';
+  }
+
+  if(scene==='rain'||scene==='thunder')setMode('rain');
+  else if(scene==='snow')setMode('snow');
+  else setMode(null);
+
+  const wasThunder=thunderOn;
+  thunderOn=scene==='thunder';
+  if(thunderOn&&!wasThunder)setTimeout(boltLoop,1200);
+}
+
+// ================= АУРА =================
+function auraScore(o){
+  let s=100;
+  if(o.feels>=35)s-=35; else if(o.feels>=32)s-=25;
+  else if(o.feels>=28)s-=12; else if(o.feels<=-10)s-=25;
+  else if(o.feels<0)s-=12;
+  if(o.uv>=8)s-=15; else if(o.uv>=6)s-=8;
+  if(o.wind>=35)s-=15; else if(o.wind>=20)s-=7;
+  s-=Math.min(15,o.maxP12*0.15);
+  if(o.hum>80)s-=5; if(o.hum<25)s-=5;
+  if(Math.abs(o.pDelta)>=2)s-=5;
+  return Math.max(5,Math.round(s));
+}
+function auraWordOf(s){
+  if(s>=85)return['Отличное','Идеальный день для любых активностей на улице'];
+  if(s>=70)return['Хорошее','Комфортно почти всем — гуляй и тренируйся'];
+  if(s>=50)return['Умеренное','Следуй советам ниже, и всё будет в порядке'];
+  if(s>=30)return['Тяжёлое','Погода давит — снизь нагрузку и пей воду'];
+  return['Опасное','Без необходимости не выходи на улицу'];
+}
+function auraColor(s){
+  if(s>=70)return'#4cd964'; if(s>=50)return'#ffd60a';
+  if(s>=30)return'#ff9f0a'; return'#ff453a';
+}
+
+function tomorrowScore(h,now){
+  const tmr=new Date(now); tmr.setDate(tmr.getDate()+1);
+  const idxs=[];
+  for(let i=0;i<h.time.length;i++){
+    const d=new Date(h.time[i]);
+    if(d.getDate()===tmr.getDate()&&d.getMonth()===tmr.getMonth())idxs.push(i);
+  }
+  if(!idxs.length)return null;
+  let mf=-99,mu=0,mp=0,mw=0;
+  idxs.forEach(i=>{
+    mf=Math.max(mf,Math.round(h.apparent_temperature[i]));
+    mu=Math.max(mu,h.uv_index[i]||0);
+    mp=Math.max(mp,(h.precipitation_probability&&h.precipitation_probability[i])||0);
+    mw=Math.max(mw,h.wind_speed_10m[i]||0);
+  });
+  return auraScore({feels:mf,uv:mu,wind:mw,maxP12:mp,hum:50,pDelta:0});
+}
+
+function shieldsOf(o){
+  const W=['ок','внимание','риск','опасно'];
+  return [
+    {icon:'☀️',label:'УФ',lv:o.uv>=8?3:o.uv>=6?2:o.uv>=3?1:0},
+    {icon:'🔥',label:'Жара',lv:o.feels>=32?3:o.feels>=28?2:o.feels>=24?1:0},
+    {icon:'🥶',label:'Холод',lv:o.feels<=-10?3:o.feels<=0?2:o.feels<=8?1:0},
+    {icon:'💨',label:'Ветер',lv:o.wind>=35?3:o.wind>=20?2:o.wind>=12?1:0},
+    {icon:'🌧',label:'Осадки',lv:o.maxP12>=70?3:o.maxP12>=40?2:o.maxP12>=20?1:0}
+  ].map(s=>({...s,word:W[s.lv]}));
+}
+
+function buildTimeline(slice){
+  const ev=[];
+  function ranges(cond){
+    const res=[]; let s=null;
+    for(let i=0;i<slice.length;i++){
+      if(cond(slice[i])){ if(s===null)s=i; }
+      else if(s!==null){ res.push([s,i-1]); s=null; }
+    }
+    if(s!==null)res.push([s,slice.length-1]);
+    return res;
+  }
+  const fmtS=i=>String(slice[i].dt.getHours()).padStart(2,'0')+':00';
+  const fmtE=i=>String((slice[i].dt.getHours()+1)%24).padStart(2,'0')+':00';
+  const span=r=>fmtS(r[0])+'–'+fmtE(r[1]);
+  const longest=a=>a.length?a.reduce((m,r)=>(r[1]-r[0]>(m[1]-m[0])?r:m)):null;
+
+  const sport=longest(ranges(s=>s.feels>=8&&s.feels<=24&&s.p<25&&s.uv<7));
+  if(sport)ev.push({s:sport[0],cls:'good',icon:'🏃',time:span(sport),
+                    text:'Лучшее окно для тренировки'});
+  const walk=longest(ranges(s=>s.feels>=15&&s.feels<=27&&s.p<30&&s.wind<32));
+  if(walk)ev.push({s:walk[0],cls:'good',icon:'🌳',time:span(walk),
+                   text:'Идеальное время для прогулки'});
+
+  const heat=ranges(s=>s.feels>=32);
+  if(heat.length)ev.push({s:heat[0][0],cls:'bad',icon:'🔥',time:span(heat[0]),
+                          text:'Пик жары — будь в тени, пей воду'});
+  else{
+    const warm=ranges(s=>s.feels>=28);
+    if(warm.length)ev.push({s:warm[0][0],cls:'warn',icon:'🌡',time:span(warm[0]),
+                            text:'Жарко — пей больше воды'});
+  }
+  const uvP=ranges(s=>s.uv>=8);
+  if(uvP.length)ev.push({s:uvP[0][0],cls:'warn',icon:'☀️',time:span(uvP[0]),
+                         text:'Максимальный УФ — крем и головной убор'});
+  const rain=ranges(s=>s.p>=45);
+  if(rain.length)ev.push({s:rain[0][0],cls:'warn',icon:'☔',time:span(rain[0]),
+                          text:'Высокая вероятность дождя'});
+  const frost=ranges(s=>s.feels<=-10);
+  if(frost.length)ev.push({s:frost[0][0],cls:'bad',icon:'🥶',time:span(frost[0]),
+                           text:'Сильный холод — минимум времени снаружи'});
+
+  let vent=null;
+  for(let i=slice.length-1;i>=0;i--){
+    const hh=slice[i].dt.getHours();
+    if(((hh>=20&&hh<=23)||(hh>=5&&hh<=8))&&slice[i].feels>=15
+       &&slice[i].feels<=24&&slice[i].p<20){ vent=i; break; }
+  }
+  if(vent!==null)ev.push({s:vent,cls:'good',icon:'🪟',time:'~'+fmtS(vent),
+                          text:'Лучшее время проветрить дом'});
+
+  ev.sort((a,b)=>a.s-b.s);
+  return ev.slice(0,6);
+}
+
+function challengeOf(o,score){
+  if(o.feels>=30)return'Выпей '+waterL(o.feels,o.uv)+' л воды за день — отмечай каждый стакан 💧';
+  if(o.maxP12>=50)return'Возьми зонт и успей проветрить дом до дождя ☂️';
+  if(o.scene==='snow')return'Ходи осторожно: маленькие шаги, руки из карманов 🐧';
+  if(score>=80)return'Погода идеальна — 20 минут прогулки на свежем воздухе 🌳';
+  if(score>=60)return'10 минут прогулки + стакан воды прямо сейчас 🚶';
+  return'Побереги себя: отдых, вода и никакой спешки 💙';
+}
+
+function countUp(el,to,suffix){
+  if(el.dataset.v==to)return;
+  el.dataset.v=to;
+  const from=Math.max(to-9,-40), t0=performance.now();
+  (function step(t){
+    const k=Math.min(1,(t-t0)/900), e=1-Math.pow(1-k,3);
+    el.textContent=Math.round(from+(to-from)*e)+suffix;
+    if(k<1)requestAnimationFrame(step);
+  })(t0);
+}
+
+function uvWord(uv){
+  if(uv<3)return'низкий'; if(uv<6)return'умеренный';
+  if(uv<8)return'высокий'; if(uv<11)return'оч. высокий'; return'экстремальный';
+}
+function waterL(feels,uv){
+  let w=1.5;
+  if(feels>=32)w+=1.5; else if(feels>=27)w+=0.7;
+  if(uv>=8)w+=0.5;
+  return w.toFixed(1);
+}
+function healthTips(o,ex){
+  const a=[];
+  a.push('🚰 Выпейте сегодня ~'+waterL(o.feels,o.uv)+' л воды');
+  if(o.uv>=8)a.push('🧴 УФ экстремальный: SPF 50, солнце только до 11:00 и после 17:00');
+  else if(o.uv>=6)a.push(' УФ высокий: SPF 30+, загорать лучше до 11:00 или после 17:00');
+  else if(o.uv>=3)a.push('🧴 УФ умеренный: лёгкой защиты кожи достаточно');
+  if(o.feels>=35)a.push('❤️ Опасная нагрузка на сердце: детям и пожилым лучше остаться дома');
+  else if(o.feels>=32)a.push('❤️ Жара: пожилым и детям — минимум времени на улице');
+  if(o.feels<=-12)a.push('🥶 Сильный мороз: берегите лицо и руки, сократите время на улице');
+  if(o.hum<30)a.push('🌵 Воздух сухой: поможет увлажнитель и крем для кожи');
+  else if(o.hum>75&&o.temp>24)a.push('🥵 Влажно и жарко: включите кондиционер или осушитель');
+  if(o.pDelta<=-2)a.push(' Давление падает — метеочувствительным стоит снизить нагрузку');
+  else if(o.pDelta>=2)a.push('📈 Давление растёт — метеочувствительным пить больше воды');
+  if(o.wind>=15&&o.hum<40&&o.clear)
+    a.push('🌿 Сухо и ветрено: пыльца разносится активнее — аллергикам быть осторожнее');
+  if(o.wind>=35)a.push('🌪 Очень сильный ветер — берегите голову и глаза на улице');
+
+  if(profile.has('meteo')){
+    const pSt=Math.abs(o.pDelta)<1?'стабильное':(o.pDelta>0?'растёт':'падает');
+    a.push(' Метеорежим: давление '+pSt
+      +(Math.abs(o.pDelta)>=1.5?' — сегодня побереги себя':' — можно не волноваться'));
+    if(ex.tempSwing>=8)
+      a.push('💗 Перепад ощущений за сутки '+ex.tempSwing+'° — сосудам особое внимание');
+  }
+  if(profile.has('allergy')){
+    let pollen;
+    if(o.scene==='rain')pollen='минимальный — дождь прибивает пыльцу';
+    else if(o.wind>=10&&o.hum<45)pollen='высокий — сухо и ветрено';
+    else pollen='умеренный';
+    a.push('🤧 Аллергорежим: риск пыльцы — '+pollen);
+    if(o.wind>=10&&o.hum<45)
+      a.push('🤧 Пик пыльцы 05:00–10:00 — прогулки лучше планировать вечером');
+  }
+  if(profile.has('kids')){
+    let k;
+    if(o.feels>=30)k='на улицу только до 10:00 и после 18:00';
+    else if(o.feels>=20)k='лёгкая одежда, возьмите воду с собой';
+    else if(o.feels>=10)k='лёгкая куртка, можно активные игры';
+    else if(o.feels>=0)k='тёплая куртка, прогулка до 40 минут';
+    else k='очень холодно — прогулку короче, потом тёплое питьё';
+    a.push('👶 Детский режим: '+k);
+    if(o.uv>=6)a.push('👶 Ребёнку крем от солнца — детская кожа чувствительнее');
+  }
+  if(profile.has('elder')){
+    let e;
+    if(o.feels>=30)e='жара — проверьте близких: вода, покой, окна днём закрыты';
+    else if(Math.abs(o.pDelta)>=2)e='скачок давления — внимание к самочувствию близких';
+    else if(o.feels<=0)e='холод — пожилым выходить тепло одетыми и ненадолго';
+    else e='спокойная погода — хороший день для прогулки пожилых близких';
+    a.push('👵 Режим заботы: '+e);
+  }
+  if(profile.has('sport')){
+    a.push(' Спортрежим: '+(ex.sportText
+      ?('лучшее окно для тренировки '+ex.sportText)
+      :'идеального окна сегодня нет — тренируйся в зале'));
+    if(o.feels>=27)a.push(' На тренировке: +0,5 л воды на каждый час нагрузки');
+  }
+  return a;
+}
+function clothesFor(f){
+  if(f>=30)return'👕 Лёгкая одежда, головной убор обязателен';
+  if(f>=22)return'👕 Футболка и лёгкие брюки';
+  if(f>=15)return'🧥 Лёгкая кофта или ветровка';
+  if(f>=8)return'🧥 Куртка, защищающая от ветра';
+  if(f>=0)return'🧥 Тёплая куртка и закрытая обувь';
+  if(f>=-10)return'🧣 Тёплая куртка, шапка и перчатки';
+  return' Пуховик, шапка, шарф и перчатки';
+}
+function planTips(o){
+  const a=[];
+  a.push(clothesFor(o.feels));
+  if(o.maxP12>=40)a.push('☂️ В ближайшие 12 часов возможен дождь — возьмите зонт');
+  else if(o.maxP12<15)a.push('✅ Ближайшие 12 часов — без осадков');
+  if(o.feels>=15&&o.feels<=26&&o.maxP12<30&&o.wind<30)
+    a.push('🌳 Отличный день для прогулки на свежем воздухе');
+  else if(o.feels>=30)
+    a.push('🏠 Прогулки лучше перенести на утро или вечер после 19:00');
+  else if(o.feels<=-5)
+    a.push(' Холодно для долгих прогулок — одевайтесь теплее');
+
+  if(profile.has('driver')){
+    let road;
+    if(o.scene==='rain'||o.scene==='thunder')road='мокрая, видимость хуже';
+    else if(o.scene==='snow')road='снег, возможен гололёд';
+    else if(o.scene==='fog')road='туман, видимость снижена';
+    else road='спокойная';
+    a.push('🚗 Режим водителя: дорога сегодня — '+road);
+    if(o.scene==='rain'||o.scene==='thunder')
+      a.push('🚗 Выезжай с запасом времени, держи дистанцию');
+    else if(o.scene==='snow')
+      a.push('🚗 Плавные манёвры, дистанция в два раза больше');
+    else if(o.scene==='fog')
+      a.push('🚗 Ближний свет + противотуманки, скорость ниже');
+    if(o.uv>=7)a.push('🕶 Солнце может слепить — очки за рулём');
+  }else{
+    if(o.scene==='rain'||o.scene==='thunder')
+      a.push('🚗 Дождь: держите дистанцию, дороги скользкие');
+    else if(o.scene==='snow')
+      a.push(' Снег: осторожно, возможен гололёд');
+    else if(o.scene==='fog')
+      a.push('🚗 Туман: снизьте скорость, включите противотуманки');
+  }
+  return a;
+}
+
+function smoothPath(pts){
+  if(pts.length<2)return'';
+  let d='M'+pts[0][0]+' '+pts[0][1];
+  for(let i=1;i<pts.length;i++){
+    const mx=(pts[i-1][0]+pts[i][0])/2;
+    d+=' C'+mx+' '+pts[i-1][1]+','+mx+' '+pts[i][1]+','+pts[i][0]+' '+pts[i][1];
+  }
+  return d;
+}
+function drawCurve(pts){
+  if(!pts.length){
+    $('curveLine').setAttribute('d','');
+    $('curveFill').setAttribute('d','');
+    return;
+  }
+  const W=300,H=46,n=pts.length;
+  const coords=pts.map((p,i)=>[n>1?i/(n-1)*W:W/2,p[1]]);
+  const d=smoothPath(coords);
+  $('curveLine').setAttribute('d',d);
+  $('curveFill').setAttribute('d',d+' L'+W+' '+H+' L0 '+H+' Z');
+}
+
+// ================= ЗАГРУЗКА ПОГОДЫ =================
+function setBusy(text){
+  $('temp').textContent='…'; $('cond').textContent=text;
+  $('sub').textContent='';
+}
+
+function render(loc,d,silent){
+  // ЗАЩИТА
+  if (!d || !d.current) {
+    console.error('render: нет данных current');
+    $('splash').classList.add('hide');
+    $('temp').textContent = '—';
+    $('city').textContent = loc.city || 'Город';
+    $('cond').textContent = 'Данные повреждены';
+    $('sub').textContent = 'Попробуйте позже';
+    return;
+  }
+  if (!d.hourly || !d.hourly.time || d.hourly.time.length === 0) {
+    d.hourly = {
+      time: [], temperature_2m: [], apparent_temperature: [],
+      precipitation_probability: [], weather_code: [], is_day: [],
+      surface_pressure: [], uv_index: [], wind_speed_10m: []
+    };
+  }
+  if (!d.daily || !d.daily.sunrise || d.daily.sunrise.length === 0) {
+    d.daily = { sunrise: ['06:00'], sunset: ['20:00'] };
+  }
+
+  // СТАТИСТИКА
+  const today = new Date().toISOString().split('T')[0];
+  const stats = JSON.parse(localStorage.getItem('auraStats') || '{}');
+  if (!stats[today]) {
+    stats[today] = { date: today, auraScore: null, feels: null, uv: null, wind: null, city: loc.city };
+    localStorage.setItem('auraStats', JSON.stringify(stats));
+  }
+
+  lastPayload={loc,d};
+  const now=new Date();
+  const c=d.current;
+  const temp=Math.round(c.temperature_2m),
+        feels=Math.round(c.apparent_temperature),
+        hum=c.relative_humidity_2m, uv=c.uv_index,
+        wind=Math.round(c.wind_speed_10m),
+        code=c.weather_code, isDay=c.is_day===1;
+  windKmh=wind;
+
+  const nm=getUserName();
+  $('greet').textContent=greetOf()+(nm?', '+nm:'')+' 👋';
+  $('city').textContent=loc.city;
+  $('meta').textContent=now.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})
+    +' · '+now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+  countUp($('temp'),temp,'°');
+  $('cond').textContent=WMO[code]||'—';
+  $('sub').textContent='Ощущается как '+feels+'°  ·  Ветер '+wind+' км/ч';
+  $('cHum').textContent=hum+'%';
+  $('cUv').textContent=uv.toFixed(1)+' · '+uvWord(uv);
+  $('cWind').textContent=wind+' км/ч';
+  $('cFeels').textContent=feels+'°';
+
+  $('hTitle').textContent='❤️ Здоровье'
+    +(profile.size?' · персонализировано ('+profile.size+')':'');
+  $('pTitle').textContent='📅 Планы на день'
+    +(profile.has('driver')?' · для водителя':'');
+
+  const scene=sceneOf(code);
+  const h=d.hourly;
+  let maxP6=0,maxP12=0,pDelta=0,slice=[],tl=[];
+  if(h && h.time && h.time.length>0){
+    const probs=h.precipitation_probability||h.time.map(()=>0);
+    let idx=h.time.findIndex(t=>new Date(t).getTime()>=now.getTime()-3599000);
+    if(idx<0)idx=0;
+    const end=Math.min(idx+24,h.time.length);
+
+    for(let i=idx;i<end;i++){
+      slice.push({dt:new Date(h.time[i]),
+        feels:Math.round(h.apparent_temperature[i]),
+        uv:h.uv_index[i]||0,
+        p:Math.round(probs[i]||0),
+        wind:h.wind_speed_10m[i]||0});
+    }
+
+    document.querySelectorAll('#hours .hr').forEach(el=>el.remove());
+    let hoursHTML='',barsHTML='',maxP=0,maxT='',curvePts=[];
+    const temps=[];
+    for(let i=idx;i<end;i++)temps.push(Math.round(h.temperature_2m[i]));
+    const tmin=Math.min(...temps)-1,tmax=Math.max(...temps)+1;
+
+    for(let i=idx;i<end;i++){
+      const dt=new Date(h.time[i]);
+      const isNow=dt.getDate()===now.getDate()&&dt.getHours()===now.getHours();
+      const label=isNow?'Сейчас':String(dt.getHours()).padStart(2,'0');
+      const p=Math.round(probs[i]||0);
+      hoursHTML+='<div class="hr'+(isNow?' now':'')+'"><div class="t">'+label+'</div>'
+        +'<div class="i">'+iconOf(h.weather_code[i],h.is_day[i]===1)+'</div>'
+        +'<div class="v">'+Math.round(h.temperature_2m[i])+'°</div>'
+        +'<div class="p">'+(p>=20?'💧'+p+'%':'')+'</div></div>';
+      const y=34-(Math.round(h.temperature_2m[i])-tmin)/(tmax-tmin)*24;
+      curvePts.push([i-idx,y]);
+      if(p>maxP){maxP=p;
+        maxT=dt.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});}
+      if(i<idx+6&&p>maxP6)maxP6=p;
+      if(i<idx+12&&p>maxP12)maxP12=p;
+      barsHTML+='<div class="bar" style="height:'+Math.max(6,p)
+        +'%;opacity:'+(p>0?1:.35)+'"></div>';
+    }
+    $('hours').insertAdjacentHTML('beforeend',hoursHTML);
+    drawCurve(curvePts);
+
+    $('bars').innerHTML=barsHTML;
+    $('rainNote').textContent=maxP>=5
+      ?('До '+maxP+'% около '+maxT):'Осадков не ожидается';
+    let bt='';
+    [0,6,12,18].forEach(k=>{
+      if(idx+k<h.time.length)
+        bt+='<span>'+String(new Date(h.time[idx+k]).getHours()).padStart(2,'0')+':00</span>';
+    });
+    $('barTimes').innerHTML=bt;
+
+    if(h.surface_pressure&&idx>=3)
+      pDelta=h.surface_pressure[idx]-h.surface_pressure[idx-3];
+  }
+
+  const dd=d.daily;
+  if(dd&&dd.sunrise && dd.sunrise[0]){
+    const sr=new Date(dd.sunrise[0]), ss=new Date(dd.sunset[0]);
+    $('sunrise').textContent=sr.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    $('sunset').textContent=ss.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    const dl=ss-sr;
+    $('daylen').textContent='Световой день '
+      +Math.floor(dl/3600000)+' ч '
+      +Math.floor((dl%3600000)/60000)+' мин';
+    let p=(now-sr)/dl; p=Math.max(0,Math.min(1,p));
+    const mt=1-p;
+    const cx=mt*mt*20+2*mt*p*150+p*p*280;
+    const cy=mt*mt*80+2*mt*p*(-30)+p*p*80;
+    $('sundot').setAttribute('cx',cx);  $('sundot').setAttribute('cy',cy);
+    $('sunhalo').setAttribute('cx',cx); $('sunhalo').setAttribute('cy',cy);
+  }
+
+  const wk=d.daily;
+  if(wk&&wk.time&&wk.time.length>0){
+    const nowD=new Date();
+    let wkHTML='';
+    for(let i=0;i<Math.min(7,wk.time.length);i++){
+      const dt=new Date(wk.time[i]+'T12:00:00');
+      const isToday=dt.toDateString()===nowD.toDateString();
+      let label=isToday?'Сегодня':dt.toLocaleDateString('ru-RU',{weekday:'short'});
+      label=label.charAt(0).toUpperCase()+label.slice(1);
+      const mx=Math.round(wk.temperature_2m_max[i]);
+      const mn=Math.round(wk.temperature_2m_min[i]);
+      const p=wk.precipitation_probability_max?Math.round(wk.precipitation_probability_max[i]||0):0;
+      wkHTML+='<div class="wrow'+(isToday?' now':'')+'">'
+        +'<div class="wd">'+label+'</div>'
+        +'<div class="wi">'+iconOf(wk.weather_code[i],true)+'</div>'
+        +'<div class="wt">'+(mx>0?'+':'')+mx+'°<span>'+(mn>0?'+':'')+mn+'°</span></div>'
+        +'<div class="wp">'+(p>=20?'💧'+p+'%':'')+'</div></div>';
+    }
+    $('week').innerHTML=wkHTML;
+  }
+
+  const o={temp,feels,uv,hum,wind,scene,maxP6,maxP12,pDelta,clear:scene==='clear'};
+  const fArr=slice.map(s=>s.feels);
+  const ex={tempSwing:fArr.length?Math.max(...fArr)-Math.min(...fArr):0, sportText:null};
+
+  const sc=auraScore(o);
+  if (stats[today]) {
+    stats[today].auraScore = sc;
+    stats[today].feels = feels;
+    stats[today].uv = uv;
+    stats[today].wind = wind;
+    stats[today].city = loc.city;
+    localStorage.setItem('auraStats', JSON.stringify(stats));
+  }
+  const [word,note]=auraWordOf(sc);
+  widgetState.city=loc.city; widgetState.lat=loc.lat; widgetState.lon=loc.lon;
+  widgetState.temp=temp; widgetState.feels=feels; widgetState.hum=hum;
+  widgetState.wind=wind; widgetState.uv=uv; widgetState.cond=WMO[code]||'';
+  widgetState.icon=iconOf(code,isDay); widgetState.isDay=isDay;
+  widgetState.aura=sc; widgetState.auraWord=word;
+  widgetState.theme=theme; widgetState.updated=Date.now();
+  syncWidgets();
+  $('ringVal').style.strokeDashoffset=314*(1-sc/100);
+  $('ringVal').style.stroke=auraColor(sc);
+  $('auraWord').textContent=word;
+  $('auraWord').style.color=auraColor(sc);
+  $('auraNote').textContent=note;
+  countUp($('ringNum'),sc,'');
+
+  if(h && h.time && h.time.length>0){
+    const tm=tomorrowScore(h,now);
+    if(tm!=null){
+      const diff=tm-sc;
+      const w2=diff>5?'завтра будет легче ☺'
+              :diff<-5?'завтра будет тяжелее 😟'
+              :'завтра примерно так же';
+      $('tmr').textContent='Завтра: '+tm+' · '+w2;
+    }else $('tmr').textContent='';
+  }
+
+  $('shields').innerHTML=shieldsOf(o).map(s=>
+    '<div class="shield lv'+s.lv+'"><div class="si">'+s.icon+'</div>'
+    +'<div class="sl">'+s.label+'</div><div class="sw">'+s.word+'</div></div>').join('');
+
+  $('challenge').textContent=challengeOf(o,sc);
+
+  tl=buildTimeline(slice);
+  const sportEv=tl.find(e=>e.icon==='🏃');
+  if(sportEv)ex.sportText=sportEv.time;
+  $('timeline').innerHTML=tl.length
+    ? tl.map(e=>'<div class="tlrow '+e.cls+'"><div class="tltime">'+e.time
+        +'</div><div class="tltext">'+e.icon+' '+e.text+'</div></div>').join('')
+    : '<div class="tltext">✅ Опасных окон в ближайшие сутки нет</div>';
+
+  $('adviceHealth').innerHTML=healthTips(o,ex).join('<br>');
+  $('advicePlans').innerHTML=planTips(o).join('<br>');
+
+  applyScene(scene,periodOf(isDay));
+  cur=loc;
+
+  if(!firstDone){
+    firstDone=true;
+    document.querySelectorAll('.card,.grid').forEach((el,i)=>{
+      el.style.animationDelay=(i*60)+'ms';
+      el.classList.add('reveal');
+    });
+    setTimeout(()=>$('splash').classList.add('hide'),600);
+  }
+}
+
+// ============ СЕТЬ ============
+const REQUEST_TIMEOUT = 9000;
+const CACHE_TTL = 15 * 60 * 1000;
+
+function fetchJSON(url, timeout) {
+  return new Promise((resolve, reject) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      ctrl.abort();
+      reject(new Error('Таймаут'));
+    }, timeout || REQUEST_TIMEOUT);
+
+    fetch(url, { signal: ctrl.signal })
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(j => { clearTimeout(timer); resolve(j); })
+      .catch(e => { clearTimeout(timer); reject(e); });
+  });
+}
+
+// ОСНОВНОЙ ИСТОЧНИК — OPEN-METEO
+async function fetchOpenMeteo(loc) {
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat
+    + '&longitude=' + loc.lon
+    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,uv_index,weather_code,wind_speed_10m,is_day'
+    + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,is_day,surface_pressure,uv_index,wind_speed_10m'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&timezone=auto&forecast_days=7';
+  const d = await fetchJSON(url);
+  if (!d || !d.current) throw new Error('Open-Meteo: пустой ответ');
+  return d;
+}
+
+// ЗАПАСНОЙ ИСТОЧНИК — MET.NO
+function metNoCode(sym) {
+  const s = String(sym || '').toLowerCase();
+  if (s.indexOf('thunder') >= 0) return 95;
+  if (s.indexOf('sleet') >= 0) return 66;
+  if (s.indexOf('snow') >= 0) return s.indexOf('heavy') >= 0 ? 75 : 71;
+  if (s.indexOf('rain') >= 0) return s.indexOf('heavy') >= 0 ? 65 : (s.indexOf('light') >= 0 ? 61 : 63);
+  if (s.indexOf('drizzle') >= 0) return 51;
+  if (s.indexOf('fog') >= 0) return 45;
+  if (s.indexOf('partlycloudy') >= 0) return 2;
+  if (s.indexOf('cloudy') >= 0) return 3;
+  if (s.indexOf('clearsky') >= 0 || s.indexOf('fair') >= 0) return 0;
+  return 3;
+}
+
+function metNoFeels(t, windMs, hum) {
+  const v = (windMs || 0) * 3.6;
+  if (t <= 10 && v > 4.8) {
+    return 13.12 + 0.6215 * t - 11.37 * Math.pow(v, 0.16) + 0.3965 * t * Math.pow(v, 0.16);
+  }
+  if (t >= 27 && hum > 40) return t + (hum - 40) * 0.05;
+  return t;
+}
+
+function metNoIsDay(sym, iso) {
+  const s = String(sym || '').toLowerCase();
+  if (s.indexOf('_night') >= 0) return 0;
+  if (s.indexOf('_day') >= 0) return 1;
+  const h = new Date(iso).getHours();
+  return (h >= 6 && h < 20) ? 1 : 0;
+}
+
+function metNoToApp(ts) {
+  const hourly = {
+    time: [], temperature_2m: [], apparent_temperature: [],
+    precipitation_probability: [], weather_code: [], is_day: [],
+    surface_pressure: [], uv_index: [], wind_speed_10m: []
+  };
+  const from = Date.now() - 3600000;
+
+  for (let i = 0; i < ts.length; i++) {
+    const e = ts[i];
+    if (new Date(e.time).getTime() < from) continue;
+    const det = (e.data && e.data.instant && e.data.instant.details) || {};
+    const n1 = (e.data && e.data.next_1_hours) || null;
+    const n6 = (e.data && e.data.next_6_hours) || null;
+    const sym = (n1 && n1.summary && n1.summary.symbol_code)
+             || (n6 && n6.summary && n6.summary.symbol_code) || '';
+    const amount = (n1 && n1.details && n1.details.precipitation_amount) || 0;
+    const t = det.air_temperature;
+    const wind = det.wind_speed || 0;
+    const hum = det.relative_humidity || 0;
+
+    hourly.time.push(e.time);
+    hourly.temperature_2m.push(t);
+    hourly.apparent_temperature.push(Math.round(metNoFeels(t, wind, hum)));
+    hourly.precipitation_probability.push(amount > 0.6 ? 80 : amount > 0.15 ? 45 : amount > 0 ? 20 : 0);
+    hourly.weather_code.push(metNoCode(sym));
+    hourly.is_day.push(metNoIsDay(sym, e.time));
+    hourly.surface_pressure.push(det.air_pressure_at_sea_level);
+    hourly.uv_index.push(0);
+    hourly.wind_speed_10m.push(wind * 3.6);
+  }
+
+  const first = ts[0];
+  const fdet = (first.data && first.data.instant && first.data.instant.details) || {};
+  const fn1 = (first.data && first.data.next_1_hours) || null;
+  const fsym = (fn1 && fn1.summary && fn1.summary.symbol_code) || '';
+  const fwind = fdet.wind_speed || 0;
+
+  return {
+    current: {
+      temperature_2m: fdet.air_temperature,
+      apparent_temperature: Math.round(metNoFeels(fdet.air_temperature, fwind, fdet.relative_humidity || 0)),
+      relative_humidity_2m: fdet.relative_humidity,
+      uv_index: 0,
+      weather_code: metNoCode(fsym),
+      wind_speed_10m: fwind * 3.6,
+      is_day: metNoIsDay(fsym, first.time)
+    },
+    hourly: hourly,
+    daily: null
+  };
+}
+
+async function fetchMetNo(loc) {
+  const url = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat='
+    + Number(loc.lat).toFixed(4) + '&lon=' + Number(loc.lon).toFixed(4);
+  const d = await fetchJSON(url);
+  const ts = d && d.properties && d.properties.timeseries;
+  if (!ts || !ts.length) throw new Error('met.no: пустой ответ');
+  return metNoToApp(ts);
+}
+
+// ============ ЗАГРУЗКА ПОГОДЫ ============
+function cacheKeyFor(loc) {
+  return 'weather_' + Number(loc.lat).toFixed(3) + '_' + Number(loc.lon).toFixed(3);
+}
+
+function readCache(loc) {
+  try {
+    const raw = localStorage.getItem(cacheKeyFor(loc));
+    if (!raw) return null;
+    const c = JSON.parse(raw);
+    if (!c || !c.data) return null;
+    return c;
+  } catch (e) { return null; }
+}
+
+function readLastCity() {
+  try {
+    const v = JSON.parse(localStorage.getItem('lastCity') || 'null');
+    if (v && isFinite(v.lat) && isFinite(v.lon)) return v;
+  } catch (e) {}
+  return null;
+}
+
+function showWeatherError(title, hint) {
+  $('splash').classList.add('hide');
+  $('temp').textContent = '—';
+  $('cond').textContent = title || 'Нет данных';
+  $('sub').textContent = hint || '';
+}
+
+async function load(loc, force) {
+  loc.lat = Number(loc.lat);
+  loc.lon = Number(loc.lon);
+  if (!isFinite(loc.lat) || !isFinite(loc.lon)) {
+    showWeatherError('Неверные координаты', 'Выберите город заново');
+    return;
+  }
+
+  const cached = readCache(loc);
+  if (!force && cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    render(loc, cached.data);
+    loadCircle();
+    return;
+  }
+
+  setBusy('Загружаю погоду…');
+
+  try {
+    const d = await fetchOpenMeteo(loc);
+    saveAndRender(loc, d);
+    return;
+  } catch (e) {
+    console.warn('Open-Meteo недоступен:', e.message);
+  }
+
+  setBusy('Пробую резервный источник…');
+  try {
+    const d2 = await fetchMetNo(loc);
+    saveAndRender(loc, d2);
+    return;
+  } catch (e) {
+    console.warn('met.no недоступен:', e.message);
+  }
+
+  if (cached) {
+    render(loc, cached.data);
+    $('cond').textContent = 'Нет связи — данные из кэша';
+    return;
+  }
+
+  showWeatherError('Не удалось загрузить погоду', 'Проверьте интернет и выберите город ещё раз');
+}
+
+// ============ СОХРАНЕНИЕ И РЕНДЕР ============
+function saveAndRender(loc, data) {
+  try {
+    localStorage.setItem(cacheKeyFor(loc), JSON.stringify({
+      timestamp: Date.now(),
+      data: data
+    }));
+    localStorage.setItem('lastCity', JSON.stringify(loc));
+  } catch (e) {}
+  render(loc, data);
+  loadCircle();
+  scheduleWeatherAlerts(loc, data);
+  checkCircleAlerts();
+}
+
+// ================= ГЕОЛОКАЦИЯ =================
+async function locate(){
+  $('city').textContent = 'Определяю…';
+  $('cond').textContent = 'Нужен доступ к геопозиции';
+  $('sub').textContent = '';
+
+  let loc = null;
+  if (navigator.geolocation) {
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Таймаут')), 8000);
+        navigator.geolocation.getCurrentPosition(
+          p => { clearTimeout(timer); resolve(p); },
+          e => { clearTimeout(timer); reject(e); },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
+        );
+      });
+      loc = { city: 'Моя локация', lat: pos.coords.latitude, lon: pos.coords.longitude };
+    } catch (e) {
+      console.warn('GPS недоступен:', e.message);
+    }
+  }
+
+  if (loc) {
+    load(loc, true);
+    return;
+  }
+
+  const last = readLastCity();
+  if (last) {
+    load(last);
+    return;
+  }
+
+  $('city').textContent = 'Город не определён';
+  $('cond').textContent = 'Выберите город из списка ниже';
+  $('sub').textContent = '';
+}
+// ================= ПОИСК =================
+async function find(){
+  const name = $('q').value.trim();
+  if (!name) return;
+
+  setBusy('Ищу «' + name + '»…');
+
+  try {
+    const url = 'https://geocoding-api.open-meteo.com/v1/search?name='
+      + encodeURIComponent(name) + '&count=1&language=ru&format=json';
+    const d = await fetchJSON(url, 8000);
+    const g = d && d.results && d.results[0];
+
+    if (g) {
+      $('q').value = '';
+      $('q').blur();
+      await load({ city: g.name, lat: g.latitude, lon: g.longitude }, true);
+    } else {
+      showWeatherError('Город не найден', 'Проверьте написание: «' + name + '»');
+    }
+  } catch (e) {
+    showWeatherError('Ошибка поиска', 'Проверьте интернет и попробуйте ещё раз');
+  }
+}
+
+function quickCity(name, lat, lon) {
+  console.log('Выбран:', name);
+  $('q').value = '';
+  load({ city: name, lat: lat, lon: lon });
+}
+
+// ================= КРУГ ЗАБОТЫ UI =================
+$('cShow').onclick = () => {
+  $('circleForm').style.display = 'flex';
+  $('cShow').style.display = 'none';
+};
+$('cCancel').onclick = () => {
+  $('circleForm').style.display = 'none';
+  $('cShow').style.display = 'block';
+  $('cName').value = '';
+  $('cCity').value = '';
+  $('cErr').textContent = '';
+};
+$('cAdd').onclick = async () => {
+  const name = $('cName').value.trim();
+  const city = $('cCity').value.trim();
+  if (!name || !city) { $('cErr').textContent = 'Заполните оба поля'; return; }
+
+  $('cErr').textContent = 'Ищу город…';
+  try {
+    const url = 'https://geocoding-api.open-meteo.com/v1/search?name='
+      + encodeURIComponent(city) + '&count=1&language=ru&format=json';
+    const d = await fetchJSON(url, 8000);
+    const g = d && d.results && d.results[0];
+
+    if (g) {
+      circle.push({ name, city: g.name, lat: g.latitude, lon: g.longitude });
+      saveCircle();
+      renderCircleList();
+      loadCircle();
+      $('circleForm').style.display = 'none';
+      $('cShow').style.display = 'block';
+      $('cName').value = '';
+      $('cCity').value = '';
+      $('cErr').textContent = '';
+    } else {
+      $('cErr').textContent = 'Город не найден';
+    }
+  } catch (e) {
+    $('cErr').textContent = 'Ошибка поиска';
+  }
+};
+
+// ================= УВЕДОМЛЕНИЯ =================
+const NOTIF_CHANNEL = 'aura-alerts';
+let notifApi = null;
+let notifReady = false;
+
+function getLocalNotifications() {
+  try {
+    if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications) {
+      return Capacitor.Plugins.LocalNotifications;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function alertLogGet() {
+  try { return JSON.parse(localStorage.getItem('auraAlertLog') || '{}'); } catch (e) { return {}; }
+}
+function alertLogSet(o) {
+  try { localStorage.setItem('auraAlertLog', JSON.stringify(o)); } catch (e) {}
+}
+function alertId(key) {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 100000000;
+  return 200000 + h;
+}
+
+async function initNotifications() {
+  notifApi = getLocalNotifications();
+  if (!notifApi) return;
+  try {
+    const perm = await notifApi.requestPermissions();
+    if (!perm || perm.display !== 'granted') {
+      console.log('Уведомления не разрешены пользователем');
+      return;
+    }
+    try {
+      await notifApi.createChannel({
+        id: NOTIF_CHANNEL,
+        name: 'Предупреждения AURA',
+        description: 'Погодные предупреждения и напоминания о близких',
+        importance: 4,
+        visibility: 1,
+        sound: 'default',
+        vibration: true
+      });
+    } catch (e) {}
+    notifReady = true;
+    if (lastPayload) {
+      scheduleWeatherAlerts(lastPayload.loc, lastPayload.d);
+      checkCircleAlerts();
+    }
+  } catch (e) {
+    console.warn('Уведомления недоступны:', e.message);
+  }
+}
+
+async function scheduleWeatherAlerts(loc, d) {
+  if (!notifReady || !notifApi || !d || !d.current || !loc) return;
+  try {
+    const log = alertLogGet();
+    const hour = d.hourly;
+    const now = Date.now();
+    const candidates = [];
+
+    if (hour && hour.time && hour.time.length) {
+      for (let i = 0; i < hour.time.length; i++) {
+        const t = new Date(hour.time[i]).getTime();
+        if (t < now + 10 * 60000 || t > now + 18 * 3600000) continue;
+        const feels = Math.round(hour.apparent_temperature[i]);
+        const uv = Number(hour.uv_index[i] || 0);
+        const p = Number((hour.precipitation_probability && hour.precipitation_probability[i]) || 0);
+        const day = String(hour.time[i]).slice(0, 10);
+
+        if (feels >= 35) candidates.push({ type: 'heat', day: day, at: t,
+          title: '🔥 Сильная жара', body: 'Ощущается +' + feels + '° в ' + loc.city + '. Пей воду и держись в тени.' });
+        else if (feels <= -15) candidates.push({ type: 'frost', day: day, at: t,
+          title: '🥶 Сильный мороз', body: 'Ощущается ' + feels + '° в ' + loc.city + '. Оденься теплее.' });
+        if (uv >= 8) candidates.push({ type: 'uv', day: day, at: t,
+          title: '☀️ Высокий УФ', body: 'УФ ' + uv.toFixed(1) + ' в ' + loc.city + '. Крем и головной убор.' });
+        if (p >= 85) candidates.push({ type: 'rain', day: day, at: t,
+          title: '☔ Скоро дождь', body: 'Вероятность осадков ' + p + '% в ' + loc.city + '. Возьми зонт.' });
+      }
+    }
+
+    const seen = {};
+    const chosen = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const a = candidates[i];
+      const key = a.day + '|' + a.type;
+      if (seen[key] || log[key]) continue;
+      seen[key] = true;
+      chosen.push(a);
+      if (chosen.length >= 4) break;
+    }
+    if (!chosen.length) return;
+
+    for (let i = 0; i < chosen.length; i++) {
+      const a = chosen[i];
+      const key = a.day + '|' + a.type;
+      await notifApi.schedule({
+        notifications: [{
+          id: alertId(key),
+          title: a.title,
+          body: a.body,
+          channelId: NOTIF_CHANNEL,
+          schedule: { at: new Date(a.at) },
+          sound: 'default'
+        }]
+      });
+      log[key] = a.at;
+    }
+    alertLogSet(log);
+  } catch (e) {
+    console.warn('Не удалось запланировать уведомления:', e.message);
+  }
+}
+
+async function checkCircleAlerts() {
+  if (!notifReady || !notifApi || !circle || !circle.length) return;
+  const log = alertLogGet();
+  const today = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < circle.length; i++) {
+    const p = circle[i];
+    const key = 'circle|' + p.name + '|' + p.city + '|' + today;
+    if (log[key]) continue;
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + p.lat
+        + '&longitude=' + p.lon + '&current=temperature_2m,apparent_temperature';
+      const d = await fetchJSON(url, 7000);
+      const c = d && d.current;
+      if (!c) continue;
+      const feels = Math.round(c.apparent_temperature);
+      if (feels >= 35 || feels <= -15) {
+        await notifApi.schedule({
+          notifications: [{
+            id: alertId(key),
+            title: (feels >= 35 ? '🔥 Жара: ' : '🥶 Холод: ') + p.name,
+            body: (feels >= 35
+              ? '+' + feels + '° в ' + p.city + '. Напомни про воду.'
+              : feels + '° в ' + p.city + '. Проверь, тепло ли одеты.'),
+            channelId: NOTIF_CHANNEL,
+            sound: 'default'
+          }]
+        });
+        log[key] = Date.now();
+      }
+    } catch (e) {}
+  }
+  alertLogSet(log);
+}
+
+// ================= ЗАПУСК =================
+(async function boot(){
+  await initStore();
+  profile = new Set(sget('profile', []));
+  circle = sget('circle', []);
+  applyTheme(sget('theme','dark'), false);
+  renderChips();
+  renderCircleList();
+  initSettings();
+  initOnboard();
+
+  $('find').onclick = find;
+  $('geo').onclick = locate;
+  $('q').addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+
+  loadCircle();
+  try { await initNotifications(); } catch (e) {}
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && cur) load(cur);
+  });
+  setInterval(() => { if (cur) load(cur); }, 30 * 60 * 1000);
+})();
+
+</script>
+
+<div id="iosInstall" class="ios-install" hidden>
+  <div class="ios-install-txt"><b>Установить Aura</b><span>Поделиться → На экран «Домой»</span></div>
+  <button id="iosInstallClose" type="button" aria-label="Закрыть">×</button>
+</div>
+
+<script>
+(function(){
+  var el=document.getElementById('iosInstall');
+  var btn=document.getElementById('iosInstallClose');
+  if(el&&btn){
+    var ua=navigator.userAgent||'';
+    var ios=/iPhone|iPad|iPod/.test(ua);
+    var standalone=(navigator.standalone===true)||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+    var safari=/Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser/.test(ua);
+    var dismissed=false;
+    try{ dismissed=localStorage.getItem('auraIosHint')==='1'; }catch(e){}
+    if(ios&&!standalone&&safari&&!dismissed) el.hidden=false;
+    btn.addEventListener('click',function(){
+      el.hidden=true;
+      try{ localStorage.setItem('auraIosHint','1'); }catch(e){}
+    });
+  }
+  if('serviceWorker' in navigator && !window.Capacitor &&
+     (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
